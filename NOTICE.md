@@ -13,12 +13,16 @@ Panos is the work of Acorn Computers Ltd, whoever holds the rights now. What fol
 | The definitions of the public procedures, from Acorn's Panos interface library of 1985 | `def/` |
 | Parts of Panos 0.12, of 1984, where 1.40 still has the same procedure or table | `mod/`, `asm/` |
 | `SYSTEM`, nearly as it is in the library of the Modula-2 compiler | `asm/` |
+| Acorn's Modula-2 compiler of October 1985, with four small changes of ours | `compiler/m2c` |
 
-Acorn's compiler isn't here, and nor is the program of Panos. `tools/newer_compiler.py` and `tools/newer_linker.py` change copies of the compiler and the linker that you have. They have only the addresses and the new instructions.
+The original compiler is on [Graham Toal's site](https://gtoal.com/acorn/panos/Modula2/). `tools/newer_compiler.py` makes the changed one from it, and says what the changes are.
+
+The program of Panos isn't here, and nor are Acorn's assembler and linker. `tools/newer_linker.py` changes a copy of the linker that you have. It has only the address and the new instructions.
 
 ## Thanks
 
 - [Beebium](https://github.com/rob-smallshire/beebium), by Robert Smallshire, runs Acorn's Panos for the comparisons, and its client takes the code apart. It has the GPL, and none of its code is here.
+- [Graham Toal](https://gtoal.com/acorn/panos/Modula2/) put Acorn's Modula-2 discs online.
 
 ## If something here is yours
 

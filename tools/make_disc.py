@@ -1,4 +1,6 @@
-"""make_disc.py DISC: put the source on a hard disc that has the compiler, with command files to build it.
+"""make_disc.py DISC: put the source on a hard disc of Panos, with what is needed to build it.
+
+The changed compiler (compiler/m2c) and linker go beside the source. Acorn's own aren't touched.
 
 In Panos, `.obey adfs::0.$.P14.Build` compiles and assembles everything, and links it to
 $.P14._rif.PanData. That is Panos: on a disc to start from, it is $.PanosLib.PanosData. DISC is changed."""
@@ -14,7 +16,6 @@ import m2
 from newer_linker import newer
 from m2 import (
     ASSEMBLER,
-    COMPILER,
     FOLDER,
     HERE,
     IN_LIBRARY,
@@ -26,6 +27,7 @@ from m2 import (
     put,
 )
 
+COMPILER = f'adfs::0.{FOLDER}.m2c'
 PARTS = (
     '',
     '._def',
@@ -47,8 +49,9 @@ def begin(folder):
     return [f'.swd adfs::0.{folder}', f'set var m2$Path "|adfs::0.{other}"']
 
 
-def put_linker(image):
-    """The linker with its change goes beside the source."""
+def put_tools(image):
+    """The compiler and the linker with their changes go beside the source."""
+    disc('put', image, HERE / 'compiler' / 'm2c', FOLDER + '._rif', '--replace')
     with tempfile.TemporaryDirectory() as temporary:
         disc('get', image, link.OLD_LINKER, temporary)
         path = pathlib.Path(temporary) / 'Link'
@@ -77,7 +80,7 @@ def main(image):
             marked = re.search(r'Compiled with: "(.*?)"', text)
             second.append(f'{COMPILER} {n} -switches "{marked[1] if marked else SWITCHES}"')
         second += [f'{ASSEMBLER} {n[:SHORT]}' for n in sorted(here(assembled))]
-    put_linker(image)
+    put_tools(image)
     put(image, {'PanData': link.link_list(link.in_link_order())}, FOLDER + '._lnk')
     second.append(link.COMMAND)
     text = ''.join(f'$ {line}\n' for line in first + second)

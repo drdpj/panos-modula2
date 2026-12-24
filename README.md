@@ -31,6 +31,7 @@ All 56 modules are written: 47 in Modula-2 and 9 in assembler. [STATUS.md](STATU
 |---|---|
 | `def/`, `mod/` | The definition and implementation modules |
 | `asm/` | The assembler modules |
+| `compiler/` | `m2c`, Acorn's compiler with four small changes: see below |
 | `tools/` | Python programs that compile, compare, and draft source from Acorn's code |
 
 The comment above each procedure ends with its address in Acorn's program, such as `Acorn: 10684`. A bug report can give that, the module, the procedure and the line.
@@ -49,7 +50,7 @@ These need things that aren't here, and variables that say where they are:
 | Variable | What |
 |---|---|
 | `PANDATA` | Acorn's `PanData`, the file that Panos 1.40 is in |
-| `M2_DISC` | An image of a hard disc that has Panos and the compiler |
+| `M2_DISC` | An image of a hard disc that has Panos, and `compiler/m2c` as `$.M2.New._rif.m2c` |
 | `ACORNDW` | [AcornDiskWrangler](https://github.com/drdpj/AcornDiskWrangler), which puts files on it |
 | `BEEBIUM_CONSOLE`, `BEEBIUM_ROMS`, `BEEBIUM_SERVER` | [Beebium](https://github.com/rob-smallshire/beebium), which runs Acorn's Panos. Its Python client has to be installed too |
 | `RUN_TOOL` | For quick tries: the program that runs a command in [Panos in C](https://github.com/drdpj/panos) |
@@ -60,14 +61,14 @@ To build it all inside Panos, put it on a copy of the hard disc:
 cp panos.dat disc.dat && python tools/make_disc.py disc.dat
 ```
 
-Then type `.obey adfs::0.$.P14.Build` at Panos's prompt. `Build-cmd` is that command file: it compiles and assembles everything, and links it. `PanData-lnk` is the linker's list of files.
+The disc needs only Panos 1.40, with its assembler and linker. The compiler is put on it. Then type `.obey adfs::0.$.P14.Build` at Panos's prompt. `Build-cmd` is that command file: it compiles and assembles everything, and links it. `PanData-lnk` is the linker's list of files.
 
 The result is `$.P14._rif.PanData`. To start from it, put it in the place of `$.PanosLib.PanosData` **on a copy** of the disc.
 
 **What counts is Acorn's own Panos**, in Beebium: `tools/m2.py` compiles there, one freshly started machine for each module. With `M2_QUICK=1` it uses our Panos, which is much faster and has given the same object files.
 
 - **Memory.** A BBC Micro's 32016 has 1 MB at most, and that is too little for the largest modules. With 2 MB, the whole build works. The Cambridge Workstation had 4. Beebium has no such setting yet ([rob-smallshire/beebium#385](https://github.com/rob-smallshire/beebium/issues/385)), so `BEEBIUM_SERVER` names a copy of it that has been changed.
-- **The compiler is older than Panos 1.4.** It is of October 1985, and Panos 1.4 of February 1986. Panos shows that Acorn had a later one by then, so `tools/newer_compiler.py` makes a copy with four changes. All the modules that were identical before still are.
+- **The compiler is older than Panos 1.4.** It is of October 1985, and Panos 1.4 of February 1986. Panos shows that Acorn had a later one by then, so `compiler/m2c` has four changes. `tools/newer_compiler.py` made it from Acorn's. All the modules that were identical before still are.
   - *Labels*: room for 2000 and not 1000. Without this, `HostFiles` stops with "Label table overflow".
   - *Links*: if a procedure passes on a `VAR` parameter of the procedure outside it to one beside it, the old one leaves out the static link. The new one gives the instruction that Panos 1.4 has.
   - *Registers*: an index could be worked out in the register that has the address of its array. `DecodeArg.AddValue` is right only with this, and is then the same as Acorn's.
