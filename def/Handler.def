@@ -10,7 +10,7 @@ EXPORT QUALIFIED EscapeSeen, EscapeError, BufferEmpty, BufferFull, KeyboardInt, 
     CallHandler, DeclareEventHandler, RemoveEventHandler, EventStatus, SetEventStatus,
     DeclareConditionHandler, XDeclareEventHandler, XRemoveEventHandler, XEventStatus,
     XSetEventStatus, XDeclareConditionHandler, ControlEventVariable, XControlEventVariable,
-    Abandon, Signalled, EventWaiting, EventHappened, ServeEvents, Initialise, PushEnvironment,
+    Abandon, Signalled, PanosHandler, EventWaiting, EventHappened, ServeEvents, Initialise, PushEnvironment,
     PopEnvironment;
 
 CONST  BufferEmpty =   0;
@@ -136,6 +136,10 @@ PROCEDURE Abandon (Result : INTEGER);
 (* Deals with an error that a program has signalled, or one of the processor's. It returns only if
    the program is to go on. *)
 PROCEDURE Signalled (error : INTEGER; cause : UsersEnvironmentPTR);
+
+(* The condition handler of Panos's own modules. SYSTEM uses it. *)
+PROCEDURE PanosHandler (request : TypeCode; reason : INTEGER;
+                        VAR place, cause : UsersEnvironment) : INTEGER;
 
 (* Where the variable is that says so. *)
 PROCEDURE EventWaiting () : ADDRESS;
