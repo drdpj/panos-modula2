@@ -122,6 +122,7 @@ _Sets
         RXP     0
 
 ; For a signal in this module
+        HANDLER
         CXP     SYSTEM_M2HANDLER
 
         END

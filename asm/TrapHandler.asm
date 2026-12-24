@@ -7,8 +7,8 @@
 ; it has SVCs of its own, 100 to 105, whose code is here.
 ;
 ; Area 5, Tables, at Acorn: 17BFC
-; Area 4, TrapSpace, at Acorn: 1CD90
-; Area 3, EventSpace, at Acorn: 1DD90
+; Area 3, TrapSpace, at Acorn: 1CD90
+; Area 4, EventSpace, at Acorn: 1DD90
 
         MODULE  TrapHandler
 
@@ -48,7 +48,7 @@
         IMPORTC Debug_WriteH = 'Debug'.'WriteH'
         IMPORT  LinkTable_Procs
         IMPORT  LinkTable_Words
-        IMPORT  Image_End = '$$IMAGE_END$$'
+        IMPORT  EndOfPanos                      ; in SYSTEM
 
 ; A program's environment: the type UsersEnvironment of Handler
 E_Validity      EQU     0
@@ -106,8 +106,8 @@ I_words         EQU     12
         AREADEF code_frame, [CODE, READ, PIC], DOUBLE
         AREADEF data_frame, [DATA], DOUBLE
         AREADEF Tables, [DATA, READ], DOUBLE
+        AREADEF EventSpace, [DATA], DOUBLE      ; the assembler puts these two the other way round
         AREADEF TrapSpace, [DATA], DOUBLE
-        AREADEF EventSpace, [DATA], DOUBLE
 
         AREA    TrapSpace
 TrapStore
@@ -949,7 +949,7 @@ StartTraps
         ADDR    EventStore+3072, EventStack(SB)
         ADDR    TrapStore+4096, TrapStack(SB)
         ADDR    LinkTable_Procs, ProcTable(SB)
-        ADDR    Image_End, ImageEnd(SB)
+        ADDR    EndOfPanos, ImageEnd(SB)
         ADDR    LinkTable_Words, WordTable(SB)
         ADDR    @#xA, R3
 A_next

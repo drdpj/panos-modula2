@@ -21,7 +21,7 @@
         EXPORTC INIT
         IMPORTC Exceptions_RAISEC = 'Exceptions'.'RAISEC'
         IMPORTC Handler_PanosHandler = 'Handler'.'PanosHandler'
-        IMPORT  MOD2_GFTUPB             ; these three are in the module that starts the others
+        IMPORT  MOD2_GFTUPB             ; these three are in MOD2_DATA
         IMPORT  MOD2_GFT
         IMPORT  MOD2_GFTL
 
@@ -29,6 +29,13 @@ NIL     EQU     #x80000000
 
         AREADEF code_frame, [CODE, READ], DOUBLE
         AREADEF data_frame, [DATA], DOUBLE
+        AREADEF end_frame, [DATA], DOUBLE
+
+; This is the last module, so this label is after all of Panos.
+; Area 3, end_frame, at Acorn: 1E990
+        AREA    end_frame
+        EXPORT  EndOfPanos
+EndOfPanos
 
         AREA    data_frame
         EXPORT  data

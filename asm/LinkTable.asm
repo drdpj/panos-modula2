@@ -14,13 +14,13 @@
 ;   descriptor for each number, and Words the size of its parameters.
 ;
 ; Area 1, Procs, at Acorn: 17C58
-; Area 8, CodeCells, at Acorn: 180C8
+; Area 6, CodeCells, at Acorn: 180C8
 ; Area 7, DataCells, at Acorn: 18B28
-; Area 6, ModCells, at Acorn: 18CA8
-; Area 5, Words, at Acorn: 18F74
+; Area 8, ModCells, at Acorn: 18CA8
+; Area 3, Words, at Acorn: 18F74
 ; Area 4, StartNames, at Acorn: 19090
-; Area 3, Names, at Acorn: 173BE
-; Area 9, Data, at Acorn: 1CD24
+; Area 5, Names, at Acorn: 173BE
+; Area 9, Data, at Acorn: 1CD20
 
         MODULE  LinkTable
 
@@ -29,7 +29,7 @@
         EXPORTC ImageEnd
         EXPORTC ProcTable
         IMPORTC TrapHandler_Intercept = 'TrapHandler'.'Intercept'
-        IMPORT  Image_End = '$$IMAGE_END$$'
+        IMPORT  Image_End = 'EndOfPanos'       ; in SYSTEM
 
 NIL             EQU     #x80000000
 
@@ -44,20 +44,23 @@ MODsPerPC       EQU     16
 CodeBytes       EQU     20
 CXP_Code        EQU     #x22            ; the first byte of the instruction, and here the second too
 
+; The assembler puts all but the first two kinds in its file the other way round, and the linker keeps that
+; order.
         AREADEF Code, [CODE, READ], DOUBLE
         AREADEF Data, [DATA], DOUBLE
         AREADEF Procs, [DATA, READ], DOUBLE
-        AREADEF CodeCells, [DATA, READ], DOUBLE
-        AREADEF DataCells, [DATA, READ], DOUBLE
         AREADEF ModCells, [DATA, READ], DOUBLE
-        AREADEF Words, [DATA, READ], BYTE
-        AREADEF StartNames, [DATA, READ], BYTE
+        AREADEF DataCells, [DATA, READ], DOUBLE
+        AREADEF CodeCells, [DATA, READ], DOUBLE
         AREADEF Names, [DATA, READ, PIC], BYTE
+        AREADEF StartNames, [DATA, READ], BYTE
+        AREADEF Words, [DATA, READ], BYTE
 
         EXPORT  LinkTable_Procs
         EXPORT  LinkTable_Words
 
         AREA    Data
+        DCD     0                       ; nothing uses this
 NoData                                  ; what the names data and debug lead to
         DCD     0
 

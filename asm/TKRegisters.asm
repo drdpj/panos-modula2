@@ -76,7 +76,8 @@ Done
 _TKRegisters
         RXP     0
 
-; What the compiler puts at the end of a module, for a signal in it
+; For a signal in this module
+        HANDLER
         CXP     SYSTEM_M2HANDLER
 
         END
