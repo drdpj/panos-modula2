@@ -15,7 +15,11 @@ TYPE
 VAR
     OwnNetwork : CARDINAL;
 
-(* Sends up to 8 bytes to every machine. Returns 0, or what went wrong. Acorn: 13778 *)
+(* Sends up to 8 bytes to every machine. Returns 0, or what went wrong.
+
+   FAULT: if there is no Econet, nothing answers the OSBYTE, so bit 7 of the answer stays set and
+   this never ends.
+   Acorn: 13778 *)
 PROCEDURE Transmit (control, port : CARDINAL; data : ARRAY OF CHAR; length : CARDINAL) : INTEGER;
 VAR
     i : INTEGER;
@@ -205,7 +209,8 @@ BEGIN
     RETURN FALSE
 END HasEconet;
 
-(* Acorn: 13B2E *)
+(* FAULT: the year is 1981 and four bits, so it can't be after 1996.
+   Acorn: 13B2E *)
 PROCEDURE SetTimeFromServer;
 VAR
     i : CARDINAL;

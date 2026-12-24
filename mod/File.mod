@@ -1200,6 +1200,8 @@ BEGIN
 END ReadDirectory;
 
 (* Reads a directory. The extension is what follows the '-', or empty for all files.
+
+   FAULT: a name that ends with '-' is accepted, and then the directory is read wrongly on ADFS.
    Acorn: 05C77 *)
 PROCEDURE InitDirRead(VAR handle   : DirHandle;
                         dirName    : ARRAY OF CHAR;

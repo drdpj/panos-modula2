@@ -129,10 +129,16 @@ BEGIN
 END XMatch;
 
 (* Makes a new name from one that matches the old pattern: what each '*' and '?' stood for is put
-   in the new pattern. So "*-old", "Hello-old" and "*-new" make "Hello-new". FAULT: if the new
-   name just fits, a zero byte is written after the end of the array. FAULT: if a '*' at the end
-   of the old pattern stands for nothing, the length is one too many, as no record was made of
-   that '*'. Acorn: 166F3 *)
+   in the new pattern. So "*-old", "Hello-old" and "*-new" make "Hello-new".
+
+   FAULT: if the new name just fits, a zero byte is written after the end of the array.
+
+   FAULT: if a '*' at the end of the old pattern stands for nothing, the length is one too many,
+   as no record was made of that '*'.
+
+   FAULT: a '?' after a '*' gets the wrong character, as this looks at the record before the
+   right one.
+   Acorn: 166F3 *)
 PROCEDURE Replace (VAR Result : ARRAY OF CHAR; VAR ResultLength : CARDINAL; Old : ARRAY OF CHAR;
                    Name : ARRAY OF CHAR; New : ARRAY OF CHAR) : INTEGER;
 VAR

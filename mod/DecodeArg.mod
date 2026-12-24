@@ -241,7 +241,11 @@ BEGIN
 END FindArgument;
 
 (* Gets a value. If it is one that was wrong, returns its error, with the information that was
-   kept. Acorn: 0E829 *)
+   kept.
+
+   FAULT: an error in finding the argument has no value, so its information is replaced by what a
+   pointer that was never set leads to.
+   Acorn: 0E829 *)
 PROCEDURE GetValue (arguments : DecodedInformation; VAR name : ARRAY OF CHAR; index : CARDINAL;
                     types : ArgumentTypeSet; VAR value : ValueR;
                     VAR information : InfoRec) : INTEGER;
@@ -995,8 +999,12 @@ VAR
                             RETURN FALSE
         END Find;
 
-        (* Makes the word all the text for a keyword with option L or R.  FAULT: the word that was
-           there isn't given back. Acorn: 0F499 *)
+        (* Makes the word all the text for a keyword with option L or R.
+
+           FAULT: the word that was there isn't given back.
+
+           FAULT: a '-' inside a word counts too, so the text can end too early.
+           Acorn: 0F499 *)
         PROCEDURE TakeText (type : TypeOfArgument; VAR text : String);
         VAR
                             named : KeywordP;

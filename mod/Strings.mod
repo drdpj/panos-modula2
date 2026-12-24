@@ -15,7 +15,9 @@ FROM Exceptions IMPORT RAISEC, ArrayIndexOutOfRange;
 FROM Storage IMPORT ALLOCATE, DEALLOCATE;
 FROM CharCodes IMPORT CapitalCh;
 
-(* Acorn: 0174C *)
+(* FAULT: it doesn't check that there was room. With the heap full, the string is cleared at NIL,
+   which is the start of memory.
+   Acorn: 0174C *)
 PROCEDURE New(n: CARDINAL): String;
 (*  allocate a string of length 'l' terminated with 0C *)
 VAR  s: String;
@@ -329,7 +331,9 @@ BEGIN
     RETURN FALSE;
 END FindS;
 
-(* Acorn: 01C26 *)
+(* FAULT: the checks of the indexes are one too late, so one element past the end of either array
+   can be read or written.
+   Acorn: 01C26 *)
 PROCEDURE ExtractCC(from: ARRAY OF CHAR;  lwb, upb: CARDINAL;
                     VAR to: ARRAY OF CHAR);
     (* *** includes from[lwb];  excludes from[upb] *** *)

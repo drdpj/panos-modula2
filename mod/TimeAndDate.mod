@@ -53,7 +53,10 @@ END Get2;
 
 (* Is there such a time? Only years from 1910 to 1999 are accepted.
 
-   FAULT: a day of 0 is accepted. Acorn: 00C75 *)
+   FAULT: a day of 0 is accepted.
+
+   FAULT: no year after 1999 is accepted, though a time stamp has room for them.
+   Acorn: 00C75 *)
 PROCEDURE ValidTime (tim : TIME) : BOOLEAN;
 VAR
     days : CARDINAL;

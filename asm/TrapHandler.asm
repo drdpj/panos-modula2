@@ -216,6 +216,7 @@ EventDescriptor
 ; An event. The processor is in supervisor mode, and events are off.
 ; Its kind is its number, up to 9, or 10 for any other. If the program is running,
 ; and isn't in a procedure that Panos has called, the event is dealt with at once.
+; FAULT: Handler has 10 for "events lost" and 11 for any other, but here they are the other way round.
 ; Acorn: 0B1EC
 Event
         MOVD    R1, TOS
@@ -237,7 +238,10 @@ E_queue
 E_wanted
         SAVE    [R0, R2, R3]
         MOVZBD  R1, TOS
-        CXP     Handler_EventHappened           ; isn't 0 if it need not be in the queue
+        CXP     Handler_EventHappened
+; FAULT: the three registers are still on the stack here, so this goes in the wrong place. V_serve is a byte of
+; the event's number, which is always 0. So every event goes in the queue, even if nothing waits for it. (If the
+; answer were in the right place, the BNE below would do the opposite of what it should.)
         MOVB    R0, V_serve(SP)
         RESTORE [R0, R2, R3]
         MOVZBD  V_kind(SP), R1

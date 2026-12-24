@@ -267,7 +267,10 @@ BEGIN
     module^.DataList := data
 END DeclarePanosData;
 
-(* Finds a module that a program has named, or makes one. Acorn: 03674 *)
+(* Finds a module that a program has named, or makes one.
+
+   FAULT: it doesn't look whether the name fits in the buffer, which has room for 255 characters.
+   Acorn: 03674 *)
 PROCEDURE FindOrMakeModule (VAR name : ARRAY OF CHAR; length : CARDINAL; VAR module : ModuleListP)
     : INTEGER;
 VAR
@@ -461,8 +464,10 @@ BEGIN
 END FindNamedProcedure;
 
 (* The place in memory where a procedure begins. Its number has that of its module in the lower
-   half, and in the upper half how far it is from the start of the module's code. Acorn: 03997
-   *)
+   half, and in the upper half how far it is from the start of the module's code.
+
+   FAULT: the compiler adds the word from the wrong register, so the address is wrong.
+   Acorn: 03997 *)
 PROCEDURE CodeAddress (proc : CARDINAL) : CARDINAL;
 VAR
     value : CARDINAL;
@@ -1080,6 +1085,7 @@ VAR
             ELSE
                 now := base
             END;
+            (* FAULT: this result is lost, so a program can run when it is only partly linked. *)
             result := RelocatePlaces (ADR (CodeItemRelocs), VectorRef (base + HeaderSize +
                 modulesHow + linksHow), now, firstPlace, lastPlace);
             entryPoint := EntryPoint;

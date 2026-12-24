@@ -1008,10 +1008,13 @@ END ObeyCommands;
                 END
         END BuiltIn;
 
-        (* Replaces the name of a command with what it is an alias for, and its arguments with the
-           new ones, until it isn't an alias. A name that has been replaced already isn't replaced
-           again, so that "Alias$dir" can use "dir" itself. If the arguments don't suit the key
-           string of an alias, that is reported, and LineResult says so. Acorn: 12B39 *)
+        (* Replaces the name of a command with what it is an alias for, and its arguments with
+           the new ones, until it isn't an alias. A name that has been replaced already isn't
+           replaced again, so that "Alias$dir" can use "dir" itself. If the arguments don't suit
+           the key string of an alias, that is reported, and LineResult says so.
+
+           FAULT: if the new line is empty, the name is left as part of the alias's key.
+           Acorn: 12B39 *)
         PROCEDURE ExpandAliases (VAR name : ARRAY OF CHAR; VAR arguments : ARRAY OF CHAR) :
             INTEGER;
         VAR

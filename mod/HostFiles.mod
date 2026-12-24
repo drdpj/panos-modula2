@@ -1308,7 +1308,10 @@ BEGIN
     RETURN result
 END HostDriver;
 
-(* Makes a time from the date that the Econet file server keeps. Acorn: 09641 *)
+(* Makes a time from the date that the Econet file server keeps.
+
+   FAULT: the year is 1981 and four bits, so it can't be after 1996.
+   Acorn: 09641 *)
 PROCEDURE StampOfDate (VAR stamp : TimeStamp; date : CARDINAL) : INTEGER;
 BEGIN
     RETURN BinaryTimeOfParts (stamp, CARDINAL (BITSET (date) * {20, 21, 22, 23}) DIV 100000H + 81,

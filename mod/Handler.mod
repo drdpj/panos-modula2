@@ -547,8 +547,8 @@ BEGIN
     Abandon (error)
 END Signalled;
 
-(* The condition handler of Panos's own modules. FAULT: it has no result for an error that it makes
-   a user's error of. Acorn: 0CFE9 *)
+(* The condition handler of Panos's own modules. An error that it can't deal with becomes the
+   user's. Acorn: 0CFE9 *)
 PROCEDURE PanosHandler (request : TypeCode; reason : INTEGER;
                         VAR place, cause : UsersEnvironment) : INTEGER;
 VAR

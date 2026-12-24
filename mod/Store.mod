@@ -632,7 +632,11 @@ BEGIN
     END
 END SystemDeallocate;
 
-(* Gives back the blocks of the current environment that have a tag. Acorn: 024F2 *)
+(* Gives back the blocks of the current environment that have a tag.
+
+   FAULT: a tag of Panos's own is compared with the highest tag of the program, which is the
+   wrong limit.
+   Acorn: 024F2 *)
 PROCEDURE DeallocateTagged (tag : CARDINAL; system : BOOLEAN) : INTEGER;
 VAR
     block : HeaderPtr;

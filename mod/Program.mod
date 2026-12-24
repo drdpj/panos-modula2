@@ -324,7 +324,11 @@ VAR
 
     (* Runs the program with this name in the file system. With an extension, the file can be of
        either kind. Without one, tries first for "name-cmd" and then for "name-rif", and believes
-       them. Returns false if there is no such file. Acorn: 10F3E *)
+       them. Returns false if there is no such file.
+
+       FAULT: an error is taken from "error", which the caller hasn't set. So this can fail
+       without running anything.
+       Acorn: 10F3E *)
     PROCEDURE RunIfFound (file : ARRAY OF CHAR; VAR error : INTEGER; VAR ended : INTEGER) :
         BOOLEAN;
     VAR

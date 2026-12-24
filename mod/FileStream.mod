@@ -392,8 +392,10 @@ END Empty;
 (* Does what a stream on a file is asked to do.
 
    FAULT: for a stream that reads and writes, moving to the end of the file gives the error for
-       the
-   end, though it has moved, unless the end is in the buffer. Acorn: 0C600 *)
+   the end, though it has moved, unless the end is in the buffer.
+
+   FAULT: after moving past the end, the bytes outstanding are negative.
+   Acorn: 0C600 *)
 PROCEDURE HostStream (stream : StreamBlockPtr; operation : StreamOperation; argument : WORD) :
     INTEGER;
 VAR
@@ -437,7 +439,15 @@ VAR
         RETURN closed
     END Close;
 
-    (* The stream's parameter is the length, and then how much was read. Acorn: 0C427 *)
+    (* The stream's parameter is the length, and then how much was read.
+
+       FAULT: the place in the buffer can be past the bytes that were read, after writing to an
+       update stream or moving past the end of a small file. Then the count is negative, and
+       memory is copied without end.
+
+       FAULT: for a stream that is only for output, the count of what was done stays at what was
+       asked for.
+       Acorn: 0C427 *)
     PROCEDURE ReadBlock (stream : StreamBlockPtr; to : String) : INTEGER;
     VAR
         wanted : CARDINAL;

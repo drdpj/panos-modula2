@@ -361,7 +361,11 @@ BEGIN
     RETURN length
 END XGetErrorInformation;
 
-(* Makes the message for an error that has no text, such as "Error 16_1F". Acorn: 00854 *)
+(* Makes the message for an error that has no text, such as "Error 16_1F".
+
+   FAULT: a '%' also divides the information. So if a name has one, the message has only the part
+   before it.
+   Acorn: 00854 *)
 PROCEDURE GetErrorMessage(VAR DetectFacility: ARRAY OF CHAR;
                           VAR Length1       : CARDINAL;
                           VAR InterFacility : ARRAY OF CHAR;

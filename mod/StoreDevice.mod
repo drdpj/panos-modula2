@@ -574,7 +574,14 @@ BEGIN
     RETURN 0
 END WholePath;
 
-(* Acorn: 158A4 *)
+(* FAULT: a file that is still being written is loaded a whole extent at a time, but the check
+   for room uses its length when it was last closed. So memory after the buffer can be
+   overwritten.
+
+   FAULT: a directory can be renamed to a name inside itself, and is then lost.
+
+   FAULT: a new name of more than 16 characters stops the program with a range error.
+   Acorn: 158A4 *)
 PROCEDURE StoreDriver (operation : DeviceOperation; name, data : ARRAY OF CHAR;
                        interface : DevInterfaceP) : INTEGER;
 VAR
@@ -958,7 +965,11 @@ BEGIN
 END Close;
 
 (* FAULT: a stream can be moved past the end of its file. What is written then comes after bytes
-   that may be anything, and IOBytesOutstanding gives a very large number. Acorn: 161F6 *)
+   that may be anything, and IOBytesOutstanding gives a very large number.
+
+   FAULT: IOBlockRead never ends if the stream is at the end of a file whose last extent has room
+   left.
+   Acorn: 161F6 *)
 PROCEDURE StoreStream (stream : StreamBlockPtr; operation : StreamOperation; argument : WORD) :
     INTEGER;
 VAR
