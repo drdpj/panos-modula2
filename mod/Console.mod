@@ -37,10 +37,10 @@ PROCEDURE ConsoleDriver (operation : DeviceOperation; name, data : ARRAY OF CHAR
                          interface : DevInterfaceP) : INTEGER;
 VAR
     result : INTEGER;
-    v8 : CARDINAL;
+    place : CARDINAL;
 BEGIN
-    v8 := 0;
-    IF FindC (name, "#", v8) THEN
+    place := 0;
+    IF FindC (name, "#", place) THEN
         RETURN FileErrorAbout (BadFSName, name)
     END;
     result := 0;
@@ -63,36 +63,36 @@ END ConsoleDriver;
 PROCEDURE OpenStream (mode : OpenType; name, data : ARRAY OF CHAR; stream : StreamBlockPtr) :
     INTEGER;
 VAR
-    r5 : OpenModes;
-    v8 : BOOLEAN;
+    possible : OpenModes;
+    raw : BOOLEAN;
 BEGIN
-    v8 := FALSE;
+    raw := FALSE;
     IF EqualIgnoringCase ("vdu", name) THEN
-        r5 := OpenModes{OpenOut}
+        possible := OpenModes{OpenOut}
     ELSIF EqualIgnoringCase ("rawvdu", name) THEN
-        r5 := OpenModes{OpenOut};
-        v8 := TRUE
+        possible := OpenModes{OpenOut};
+        raw := TRUE
     ELSIF EqualIgnoringCase ("kb", name) THEN
-        r5 := OpenModes{OpenIn}
+        possible := OpenModes{OpenIn}
     ELSIF EqualIgnoringCase ("rawkb", name) THEN
-        r5 := OpenModes{OpenIn};
-        v8 := TRUE
+        possible := OpenModes{OpenIn};
+        raw := TRUE
     ELSIF EqualIgnoringCase ("bbc", name) THEN
-        r5 := OpenModes{OpenIn, OpenOut, OpenUpdate};
-        v8 := TRUE
+        possible := OpenModes{OpenIn, OpenOut, OpenUpdate};
+        raw := TRUE
     ELSIF EqualIgnoringCase ("tt", name) THEN
-        r5 := OpenModes{OpenIn, OpenOut, OpenUpdate}
+        possible := OpenModes{OpenIn, OpenOut, OpenUpdate}
     ELSE
-        r5 := OpenModes{}
+        possible := OpenModes{}
     END;
-    IF mode IN r5 THEN
+    IF mode IN possible THEN
         WITH stream^ DO
             Proc := ConsoleStream;
             OpenMode := mode;
             Status := StreamStatus{};
             UserWord1 := RefuseRead;
             UserWord2 := RefuseWrite;
-            IF v8 THEN
+            IF raw THEN
                 Status := Status + StreamStatus{UserFlag};
                 IF (mode = OpenIn) OR (mode = OpenUpdate) THEN
                     UserWord1 := GetRaw
@@ -206,11 +206,11 @@ END Rubout;
    Escape, output to the printer should be turned back on, but it isn't. Acorn: 14B6F *)
 PROCEDURE ReadLine () : INTEGER;
 VAR
-    r7 : CHAR;
-    r6 : INTEGER;
-    r5 : CARDINAL;
-    v16 : CARDINAL;
-    unused20 : CARDINAL;
+    ch : CHAR;
+    result : INTEGER;
+    streams : CARDINAL;
+    first : CARDINAL;
+    unused : CARDINAL;
 
     (* Takes the last character off the line, and off the screen. A tab may have been several
        spaces, so this works out where the rest of the line ends. "start" is the column that the
@@ -218,62 +218,62 @@ VAR
     PROCEDURE RubOutLast (start : CARDINAL);
     VAR
         i : CARDINAL;
-        r6 : CARDINAL;
+        column : CARDINAL;
         unused : CARDINAL;
     BEGIN
-        r6 := v16;
+        column := first;
         IF start # 0 THEN
             FOR i := 0 TO start - 1 DO
                 REPEAT
-                    INC (r6)
-                UNTIL (Line [i] # 11C) OR IsTab (r6)
+                    INC (column)
+                UNTIL (Line [i] # 11C) OR IsTab (column)
             END
         END;
         REPEAT
             Rubout (177C);
             DEC (Column)
-        UNTIL Column = r6;
+        UNTIL Column = column;
         DEC (LineLength)
     END RubOutLast;
 
 BEGIN
-    r6 := TKCALL (6, 3, 4);
-    r5 := REGISTER (2);
+    result := TKCALL (6, 3, 4);
+    streams := REGISTER (2);
     LineIndex := 0;
     LineLength := 0;
-    v16 := Column;
+    first := Column;
     REPEAT
-        r6 := ReadKey ();
-        IF r6 < 0 THEN
+        result := ReadKey ();
+        IF result < 0 THEN
             DiscardLine;
-            RETURN r6
+            RETURN result
         END;
-        r7 := CHAR (r6);
-        IF r7 = 15C THEN
-            r7 := 12C
+        ch := CHAR (result);
+        IF ch = 15C THEN
+            ch := 12C
         END;
-        IF (ORD (r7) >= 32) AND (r7 # 177C) OR (r7 = 11C) OR (r7 = 12C) OR (r7 = 4C) THEN
-            IF (LineLength < 255) OR (r7 = 12C) OR (r7 = 4C) THEN
-                Line [LineLength] := r7;
+        IF (ORD (ch) >= 32) AND (ch # 177C) OR (ch = 11C) OR (ch = 12C) OR (ch = 4C) THEN
+            IF (LineLength < 255) OR (ch = 12C) OR (ch = 4C) THEN
+                Line [LineLength] := ch;
                 INC (LineLength);
-                IF r7 # 4C THEN
-                    r6 := PutChar (r7)
+                IF ch # 4C THEN
+                    result := PutChar (ch)
                 END
             ELSE
                 Rubout (7C)
             END
-        ELSIF r7 = 177C THEN
+        ELSIF ch = 177C THEN
             IF LineLength # 0 THEN
                 RubOutLast (LineLength - 1)
             END
-        ELSIF r7 = 25C THEN
+        ELSIF ch = 25C THEN
             WHILE LineLength # 0 DO
                 RubOutLast (LineLength - 1)
             END
         END
-    UNTIL (r7 = 12C) OR (r7 = 4C);
-    IF r5 # 4 THEN
-        r6 := TKCALL (6, 3, r5)
+    UNTIL (ch = 12C) OR (ch = 4C);
+    IF streams # 4 THEN
+        result := TKCALL (6, 3, streams)
     END;
     RETURN 0
 END ReadLine;
@@ -408,8 +408,8 @@ VAR
     i : CARDINAL;
     capabilities : CapabilitiesPtr;
     text : String;
-    v20 : CARDINAL;
-    v24 : CARDINAL;
+    x : CARDINAL;
+    y : CARDINAL;
     carry : BOOLEAN;
 BEGIN
     result := 0;
@@ -501,8 +501,8 @@ BEGIN
                 IF stream^.OpenMode = OpenOut THEN
                     result := IOError (IllegalOperation)
                 ELSIF UserFlag IN Status THEN
-                    result := OSByte (v20, v24, carry, 128, 255, 0);
-                    Param := WORD (v20)
+                    result := OSByte (x, y, carry, 128, 255, 0);
+                    Param := WORD (x)
                 ELSE
                     Param := WORD (LineLength - LineIndex)
                 END
