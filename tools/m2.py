@@ -1,7 +1,8 @@
 """Compile modules with Acorn's Modula-2 compiler, in Acorn's own Panos.
 
-m2.py MODULE...   compiles mod/MODULE.mod and leaves its object file in OUT/MODULE.aof
-m2.py             compiles every module
+m2.py MODULE...   compiles mod/MODULE.mod, or assembles asm/MODULE.asm, and leaves its object file in
+                  OUT/MODULE.aof
+m2.py             does that with every module
 
 Each module is compiled on a Panos that has just been started, in Beebium (see acorn_panos.py), and on
 a copy of a hard disc that has the compiler, with newer_compiler.py's changes. Nothing is changed but OUT.
@@ -36,6 +37,7 @@ IN_LIBRARY = set(
     'CharCodes Debug Exceptions Fields Sets Slist Sort Storage Strings SystemTypes TKCalls'.split()
 )
 COMPILER = 'adfs::0.$.M2.New.m2c'
+ASSEMBLER = 'adfs::0.$.PanosLib.Asm32'
 SWITCHES = '$D-,$R-,$T-'  # no debug tables and no checks: Acorn's 1.4 has none
 SHORT = 10  # characters in a name on an ADFS disc
 MACHINES = 6  # that run at once
@@ -161,12 +163,38 @@ def compile_module(name, ready, switches=SWITCHES, source=None, out=None):
         return said
 
 
+def assembler_source(name):
+    return HERE / 'asm' / f'{name}.asm'
+
+
+def assemble_module(name, ready):
+    """Assembles one module. Returns the assembler's complaints, if any."""
+    with tempfile.TemporaryDirectory() as temporary:
+        image = pathlib.Path(temporary) / 'disc.dat'
+        shutil.copy(ready, image)
+        put(image, {p.stem: p.read_text('latin1') for p in (HERE / 'asm').glob('*.asm')}, f'{FOLDER}._asm')
+        said = panos(image, [f'{ASSEMBLER} {name[:SHORT]}'])[0]
+        (OUT / f'{name}.aof').unlink(missing_ok=True)
+        if 'passes required' not in said or '**' in said:
+            return said
+        disc('get', image, f'{FOLDER}._aof.{name[:SHORT]}', temporary)
+        OUT.mkdir(exist_ok=True)
+        shutil.copy(pathlib.Path(temporary) / name[:SHORT], OUT / f'{name}.aof')
+        return ''
+
+
+def make(name, ready):
+    if assembler_source(name).exists():
+        return assemble_module(name, ready)
+    return compile_module(name, ready)
+
+
 def main(names):
-    names = names or [p.stem for p in sorted((HERE / 'mod').glob('*.mod'))]
+    names = names or [p.stem for p in sorted([*(HERE / 'mod').glob('*.mod'), *(HERE / 'asm').glob('*.asm')])]
     ready = with_definitions()
     bad = 0
     with concurrent.futures.ThreadPoolExecutor(MACHINES) as pool:
-        for name, said in zip(names, pool.map(lambda n: compile_module(n, ready), names)):
+        for name, said in zip(names, pool.map(lambda n: make(n, ready), names)):
             if said:
                 print(f'== {name}\n{said}')
                 bad += 1
