@@ -40,24 +40,24 @@ VAR
     x : CARDINAL;
     y : CARDINAL;
     carry : BOOLEAN;
-    r5 : CARDINAL;
+    pair : CARDINAL;
     result : INTEGER;
-    big32 : ClockBlock;
+    block : ClockBlock;
     stamp : TimeStamp;
 BEGIN
     result := OSByte (x, y, carry, 0, 1, 0);
     IF (result < 0) OR (x # Master) THEN
     ELSE
-        big32 [0] := 1C;
-        result := OSWord (ReadMastersClock, ADR (big32 [0]));
+        block [0] := 1C;
+        result := OSWord (ReadMastersClock, ADR (block [0]));
         IF result < 0 THEN
         ELSE
             FOR i := 0 TO 6 DO
-                r5 := ORD (big32 [i]);
-                big32 [i] := CHAR (r5 DIV 16 * 10 + r5 MOD 16)
+                pair := ORD (block [i]);
+                block [i] := CHAR (pair DIV 16 * 10 + pair MOD 16)
             END;
-            result := BinaryTimeOfParts (stamp, ORD (big32 [0]), ORD (big32 [1]), ORD (big32 [2]),
-                ORD (big32 [4]), ORD (big32 [5]), ORD (big32 [6]), 0);
+            result := BinaryTimeOfParts (stamp, ORD (block [0]), ORD (block [1]), ORD (block [2]),
+                ORD (block [4]), ORD (block [5]), ORD (block [6]), 0);
             IF result < 0 THEN
             ELSE
                 result := SetBinaryTime (stamp)
