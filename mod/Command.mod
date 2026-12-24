@@ -58,18 +58,18 @@ END WriteDebug;
 (* These say nothing if they fail. Acorn: 1161F *)
 PROCEDURE PutChar (c : WORD);
 VAR
-    v4 : INTEGER;
+    result : INTEGER;
 BEGIN
-    v4 := SWriteByte (ErrorStream (), CARDINAL (c))
+    result := SWriteByte (ErrorStream (), CARDINAL (c))
 END PutChar;
 
 (* Acorn: 11632 *)
 PROCEDURE Put (text : ARRAY OF CHAR);
 VAR
-    v4 : INTEGER;
+    result : INTEGER;
     v8 : CARDINAL;
 BEGIN
-    v4 := SBlockWrite (v8, ErrorStream (), LengthC (text), ADR (text [0]))
+    result := SBlockWrite (v8, ErrorStream (), LengthC (text), ADR (text [0]))
 END Put;
 
 (* Acorn: 11653 *)
@@ -147,50 +147,50 @@ END Report;
    read from that stream, so another is opened. Acorn: 117A4 *)
 PROCEDURE ReadLine (VAR line : ARRAY OF CHAR) : INTEGER;
 VAR
-    r7 : INTEGER;
-    r6 : CARDINAL;
+    result : INTEGER;
+    i : CARDINAL;
 BEGIN
-    r6 := 0;
+    i := 0;
     LOOP
-        r7 := ReadByte ();
-        IF r7 = 126 THEN
+        result := ReadByte ();
+        IF result = 126 THEN
             IF CurrentByte () = 10 THEN
-                r7 := ReadByte ()
-            ELSIF r6 <= HIGH (line) THEN
-                line [r6] := "~";
-                INC (r6)
+                result := ReadByte ()
+            ELSIF i <= HIGH (line) THEN
+                line [i] := "~";
+                INC (i)
             END
-        ELSIF (r7 < 0) OR (r7 = 10) THEN
+        ELSIF (result < 0) OR (result = 10) THEN
             EXIT
-        ELSIF r6 <= HIGH (line) THEN
-            line [r6] := CHAR (r7);
-            INC (r6)
+        ELSIF i <= HIGH (line) THEN
+            line [i] := CHAR (result);
+            INC (i)
         END
     END;
-    IF r6 <= HIGH (line) THEN
-        line [r6] := 0C
+    IF i <= HIGH (line) THEN
+        line [i] := 0C
     END;
-    IF r7 < 0 THEN
+    IF result < 0 THEN
         IF NOT Interactive THEN
             Finished := TRUE;
-            r7 := 0
+            result := 0
         ELSE
             XCloseStream (XInputStream ());
             XSelectInput (XFindInput ("kb:"))
         END
     END;
-    RETURN r7
+    RETURN result
 END ReadLine;
 
 (* The help of a command file is in its lines that begin with ".Help". This is called if the user
    asks for it. Acorn: 11830 *)
 PROCEDURE ShowFilesHelp ();
 VAR
-    big256 : ARRAY [0..254] OF CHAR;
+    buffer : ARRAY [0..254] OF CHAR;
 BEGIN
-    WHILE NOT Finished AND (ReadLine (big256) >= 0) DO
-        IF TakeWord (".Help", FALSE, big256) THEN
-            XBlockWrite (LengthC (big256), ADR (big256 [0]));
+    WHILE NOT Finished AND (ReadLine (buffer) >= 0) DO
+        IF TakeWord (".Help", FALSE, buffer) THEN
+            XBlockWrite (LengthC (buffer), ADR (buffer [0]));
             XWriteByte (10)
         END
     END;
@@ -202,61 +202,61 @@ END ShowFilesHelp;
 PROCEDURE TakeWord (word : ARRAY OF CHAR; takeSpaces : BOOLEAN; VAR line : ARRAY OF CHAR) :
     BOOLEAN;
 VAR
-    v4 : CARDINAL;
+    length : CARDINAL;
     v8 : CARDINAL;
-    r7 : CARDINAL;
-    r5 : CARDINAL;
-    r4 : CHAR;
+    i : CARDINAL;
+    j : CARDINAL;
+    ch : CHAR;
 BEGIN
     IF line [0] = "$" THEN
-        r7 := 1
+        i := 1
     ELSE
-        r7 := 0
+        i := 0
     END;
     v8 := HIGH (line);
     LOOP
-        IF r7 > v8 THEN
+        IF i > v8 THEN
             RETURN FALSE
         END;
-        r4 := line [r7];
-        IF r4 = 0C THEN
+        ch := line [i];
+        IF ch = 0C THEN
             RETURN FALSE
         END;
-        IF (r4 # " ") AND (r4 # 11C) THEN
+        IF (ch # " ") AND (ch # 11C) THEN
             EXIT
         END;
-        INC (r7)
+        INC (i)
     END;
-    IF r4 # "." THEN
+    IF ch # "." THEN
         RETURN FALSE
     END;
-    r5 := 0;
-    v4 := LengthC (word);
+    j := 0;
+    length := LengthC (word);
     REPEAT
-        IF (r7 > v8) OR (CapitalCh (line [r7]) # CapitalCh (word [r5])) THEN
+        IF (i > v8) OR (CapitalCh (line [i]) # CapitalCh (word [j])) THEN
             RETURN FALSE
         END;
-        INC (r7);
-        INC (r5)
-    UNTIL r5 = v4;
-    IF r7 <= v8 THEN
-        r4 := line [r7];
-        IF (r4 # 0C) AND (r4 # " ") AND (r4 # 11C) THEN
+        INC (i);
+        INC (j)
+    UNTIL j = length;
+    IF i <= v8 THEN
+        ch := line [i];
+        IF (ch # 0C) AND (ch # " ") AND (ch # 11C) THEN
             RETURN FALSE
         END
     END;
     IF takeSpaces THEN
-        WHILE (r7 <= v8) AND ((line [r7] = " ") OR (line [r7] = 11C)) DO
-            INC (r7)
+        WHILE (i <= v8) AND ((line [i] = " ") OR (line [i] = 11C)) DO
+            INC (i)
         END
     END;
-    r5 := 0;
-    WHILE (r7 <= v8) AND (line [r7] # 0C) DO
-        line [r5] := line [r7];
-        INC (r7);
-        INC (r5)
+    j := 0;
+    WHILE (i <= v8) AND (line [i] # 0C) DO
+        line [j] := line [i];
+        INC (i);
+        INC (j)
     END;
-    line [r5] := 0C;
+    line [j] := 0C;
     RETURN TRUE
 END TakeWord;
 
@@ -361,17 +361,17 @@ END ObeyCommands;
     VAR
         v4 : BOOLEAN;
         v8 : BOOLEAN;
-        r7 : INTEGER;
+        result : INTEGER;
         v16 : CARDINAL;
-        big20 : ARRAY [0..19] OF CHAR;
+        buffer : ARRAY [0..19] OF CHAR;
     BEGIN
         IF (GetPresence (v4, "Verbose", FilesArguments) >= 0) AND v4 THEN
-            r7 := GetStateArg (v8, "Verbose", FilesArguments);
-            IF r7 < 0 THEN
+            result := GetStateArg (v8, "Verbose", FilesArguments);
+            IF result < 0 THEN
                 v8 := FALSE
             END
-        ELSIF GetGlobalString (big20, v16, "CLI$Echo") >= 0 THEN
-            IF StringToBoolean (v8, big20) >= 0 THEN
+        ELSIF GetGlobalString (buffer, v16, "CLI$Echo") >= 0 THEN
+            IF StringToBoolean (v8, buffer) >= 0 THEN
             ELSE
                 v8 := FALSE
             END
@@ -396,14 +396,14 @@ END ObeyCommands;
                 v4 : INTEGER;
                 v8 : CARDINAL;
                 v12 : CARDINAL;
-                big36 : ARRAY [0..34] OF CHAR;
+                buffer : ARRAY [0..34] OF CHAR;
         BEGIN
-                IF GetGlobalString (big36, v12, "CLI$Stop") >= 0 THEN
-                    IF big36 [0] = "-" THEN
-                        IF StringToInteger (v4, big36) >= 0 THEN
+                IF GetGlobalString (buffer, v12, "CLI$Stop") >= 0 THEN
+                    IF buffer [0] = "-" THEN
+                        IF StringToInteger (v4, buffer) >= 0 THEN
                             RETURN v4
                         END
-                    ELSIF StringToCardinal (v8, big36) >= 0 THEN
+                    ELSIF StringToCardinal (v8, buffer) >= 0 THEN
                         RETURN v8
                     END
                 END;
@@ -431,8 +431,8 @@ END ObeyCommands;
         v4 : CARDINAL;
         v8 : CARDINAL;
         v12 : CARDINAL;
-        big256 : ARRAY [0..254] OF CHAR;
-        unused20 : CARDINAL;
+        buffer : ARRAY [0..254] OF CHAR;
+        unused : CARDINAL;
         v24 : BOOLEAN;
     BEGIN
         Finished := FALSE;
@@ -440,21 +440,21 @@ END ObeyCommands;
             LineResult := 0;
             ClearErrorInformationCache;
             IF Interactive THEN
-                IF GetGlobalString (big256, v4, "CLI$Prompt") >= 0 THEN
+                IF GetGlobalString (buffer, v4, "CLI$Prompt") >= 0 THEN
                     v8 := 0;
                     v12 := 0;
-                    IF (FindC (big256, "<", v8) OR FindC (big256, "\", v12)) AND (Substitute
-                        (big256,
-                        v4, big256, DecodedInformation (NIL)) >= 0) THEN
+                    IF (FindC (buffer, "<", v8) OR FindC (buffer, "\", v12)) AND (Substitute
+                        (buffer,
+                        v4, buffer, DecodedInformation (NIL)) >= 0) THEN
                     END;
-                    Put (big256)
+                    Put (buffer)
                 END
             END;
-            Check (ReadLine (big256));
+            Check (ReadLine (buffer));
             IF LineResult < 0 THEN
                 SetResultCode (LineResult)
             ELSIF NOT Finished THEN
-                Check (InterpretString (big256))
+                Check (InterpretString (buffer))
             END;
             IF Finished THEN
                 EXIT
@@ -477,16 +477,16 @@ END ObeyCommands;
     PROCEDURE Divide (line : ARRAY OF CHAR; VAR name : ARRAY OF CHAR; VAR arguments : ARRAY OF
                   CHAR) : BOOLEAN;
     VAR
-        v4 : CARDINAL;
-        r6 : CARDINAL;
+        i : CARDINAL;
+        length : CARDINAL;
     BEGIN
-        v4 := 0;
-        IF ExtractElement (line, v4, name) THEN
-            r6 := LengthC (line);
-            WHILE (v4 < r6) AND ((line [v4] = " ") OR (line [v4] = 11C)) DO
-                INC (v4)
+        i := 0;
+        IF ExtractElement (line, i, name) THEN
+            length := LengthC (line);
+            WHILE (i < length) AND ((line [i] = " ") OR (line [i] = 11C)) DO
+                INC (i)
             END;
-            ExtractCC (line, v4, r6, arguments);
+            ExtractCC (line, i, length, arguments);
             RETURN TRUE
         END;
         RETURN FALSE
@@ -516,17 +516,17 @@ END ObeyCommands;
         PROCEDURE Set (arguments : ARRAY OF CHAR);
         VAR
                 v4 : DecodedInformation;
-                big64 : ARRAY [0..62] OF CHAR;
+                buffer : ARRAY [0..62] OF CHAR;
                 big256 : ARRAY [0..254] OF CHAR;
                 v16 : CARDINAL;
         BEGIN
                 Check (DecodeInit (v4, "Name/A,Value/A/L", arguments));
                 IF LineResult < 0 THEN
                 ELSE
-                    Check (GetStringArg (big64, v16, "Name", 1, v4));
+                    Check (GetStringArg (buffer, v16, "Name", 1, v4));
                     Check (GetStringArg (big256, v16, "Value", 1, v4));
                     IF LineResult >= 0 THEN
-                        Check (SetGlobalString (big64, big256))
+                        Check (SetGlobalString (buffer, big256))
                     END;
                     Check (DecodeEnd (v4))
                 END
@@ -536,16 +536,16 @@ END ObeyCommands;
         PROCEDURE Delete (arguments : ARRAY OF CHAR);
         VAR
                 v4 : DecodedInformation;
-                big64 : ARRAY [0..62] OF CHAR;
+                buffer : ARRAY [0..62] OF CHAR;
                 v12 : CARDINAL;
         BEGIN
                 Check (DecodeInit (v4, "Name/A", arguments));
                 IF LineResult < 0 THEN
                 ELSE
-                    Check (GetStringArg (big64, v12, "Name", 1, v4));
+                    Check (GetStringArg (buffer, v12, "Name", 1, v4));
                     IF LineResult < 0 THEN
                     ELSE
-                        Check (DeleteGlobalString (big64))
+                        Check (DeleteGlobalString (buffer))
                     END;
                     Check (DecodeEnd (v4))
                 END
@@ -554,26 +554,26 @@ END ObeyCommands;
         (* Acorn: 11F0A *)
         PROCEDURE ShowDirectory;
         VAR
-                big256 : ARRAY [0..254] OF CHAR;
+                buffer : ARRAY [0..254] OF CHAR;
                 v8 : CARDINAL;
         BEGIN
-                Check (GetWorkingDirectory (big256, v8));
+                Check (GetWorkingDirectory (buffer, v8));
                 IF LineResult < 0 THEN
                 ELSE
-                    PutLine (big256)
+                    PutLine (buffer)
                 END
         END ShowDirectory;
 
         (* The same, from the global string. Acorn: 11F3E *)
         PROCEDURE UsePath;
         VAR
-                big256 : ARRAY [0..254] OF CHAR;
+                buffer : ARRAY [0..254] OF CHAR;
                 v8 : CARDINAL;
         BEGIN
-                IF GetGlobalString (big256, v8, "CLI$Path") < 0 THEN
+                IF GetGlobalString (buffer, v8, "CLI$Path") < 0 THEN
                     Check (ErrorCode (ControlFacility, 3, ""))
                 ELSE
-                    Check (SetKnownCommandsPath (big256))
+                    Check (SetKnownCommandsPath (buffer))
                 END
         END UsePath;
 
@@ -582,18 +582,18 @@ END ObeyCommands;
         VAR
                 v4 : DecodedInformation;
                 v8 : CARDINAL;
-                big256 : ARRAY [0..254] OF CHAR;
+                buffer : ARRAY [0..254] OF CHAR;
         BEGIN
                 Check (DecodeInit (v4, "Path/A/L", arguments));
                 IF LineResult < 0 THEN
                 ELSE
-                    Check (GetStringArg (big256, v8, "Path", 1, v4));
+                    Check (GetStringArg (buffer, v8, "Path", 1, v4));
                     IF LineResult < 0 THEN
                     ELSE
-                        Check (SetGlobalString ("CLI$Path", big256));
+                        Check (SetGlobalString ("CLI$Path", buffer));
                         IF LineResult < 0 THEN
                         ELSE
-                            Check (SetKnownCommandsPath (big256))
+                            Check (SetKnownCommandsPath (buffer))
                         END
                     END;
                     Check (DecodeEnd (v4))
@@ -605,91 +605,91 @@ END ObeyCommands;
         VAR
                 v4 : DecodedInformation;
                 big320 : FileNames;
-                big64 : ARRAY [0..63] OF CHAR;
+                buffer : ARRAY [0..63] OF CHAR;
                 v16 : CARDINAL;
-                r7 : CARDINAL;
-                r6 : CARDINAL;
+                i : CARDINAL;
+                j : CARDINAL;
                 v28 : CARDINAL;
                 v32 : CARDINAL;
                 v36 : CARDINAL;
-                v40 : INTEGER;
+                result : INTEGER;
                 v44 : INTEGER;
                 big112 : FileInfos;
                 big28 : InfoRec;
                 v56 : ADDRESS;
                 v60 : CARDINAL;
                 v64 : BOOLEAN;
-                v68 : CHAR;
+                ch : CHAR;
         BEGIN
                 Check (DecodeInit (v4, "FILE/E/4 As/1 Force/S", arguments));
                 IF LineResult >= 0 THEN
                     Check (GetNumberOfValues (v32, "FILE", v4));
-                    r7 := 0;
+                    i := 0;
                     v28 := 0;
                     REPEAT
-                        INC (r7);
-                        Check (GetFileArg (big320 [r7], v16, big112 [r7], "file", r7, v4));
+                        INC (i);
+                        Check (GetFileArg (big320 [i], v16, big112 [i], "file", i, v4));
                         IF LineResult >= 0 THEN
                             IF v16 <= 79 THEN
-                                big320 [r7] [v16] := 0C
+                                big320 [i] [v16] := 0C
                             END;
-                            INC (v28, big112 [r7].params [2])
+                            INC (v28, big112 [i].params [2])
                         END
-                    UNTIL (LineResult < 0) OR (r7 = v32);
+                    UNTIL (LineResult < 0) OR (i = v32);
                     IF LineResult >= 0 THEN
                         Check (GetNumberOfValues (v36, "as", v4));
                         IF LineResult >= 0 THEN
                             IF v36 = 0 THEN
                                 v16 := LengthC (big320 [1]);
-                                r6 := v16;
+                                j := v16;
                                 LOOP
-                                    IF r6 = 0 THEN
+                                    IF j = 0 THEN
                                         EXIT
                                     END;
-                                    DEC (r6);
-                                    v68 := big320 [1] [r6];
-                                    IF (v68 = ".") OR (v68 = ":") THEN
-                                        INC (r6);
+                                    DEC (j);
+                                    ch := big320 [1] [j];
+                                    IF (ch = ".") OR (ch = ":") THEN
+                                        INC (j);
                                         EXIT
                                     END
                                 END;
-                                ExtractCC (big320 [1], r6, v16, big64)
+                                ExtractCC (big320 [1], j, v16, buffer)
                             ELSE
-                                Check (GetStringArg (big64, v16, "as", 1, v4))
+                                Check (GetStringArg (buffer, v16, "as", 1, v4))
                             END;
                             IF LineResult >= 0 THEN
-                                ConcatCC ("Store:", big64, big64);
+                                ConcatCC ("Store:", buffer, buffer);
                                 v64 := SwitchRequired ("Force", v4, FALSE);
                                 IF v64 THEN
-                                    v40 := GetFileInformation (big28.params, big28.stamp, big64);
-                                    IF v40 >= 1 THEN
+                                    result := GetFileInformation (big28.params, big28.stamp, buffer);
+                                    IF result >= 1 THEN
                                         Insert (big28.params [3], 0, 3, 7);
-                                        v44 := SetFileInformation (big64, big28.params,
+                                        v44 := SetFileInformation (buffer, big28.params,
                                             big28.stamp);
-                                        Check (DeleteFile (big64))
+                                        Check (DeleteFile (buffer))
                                     ELSE
                                         LineResult := 0
                                     END
                                 END;
                                 IF LineResult >= 0 THEN
-                                    Check (CreateFile (big64, v28));
+                                    Check (CreateFile (buffer, v28));
                                     IF LineResult >= 0 THEN
-                                        Check (SetFileInformation (big64, big112 [1].params,
+                                        Check (SetFileInformation (buffer, big112 [1].params,
                                             big112
                                             [1].stamp));
                                         IF LineResult >= 0 THEN
-                                            Check (StoreFileAddress (v56, v60, big64));
-                                            r7 := 0;
-                                            WHILE (LineResult >= 0) AND (r7 < v32) DO
-                                                INC (r7);
-                                                v16 := big112 [r7].params [2];
-                                                Check (LoadFile (big320 [r7], v60, v56));
+                                            Check (StoreFileAddress (v56, v60, buffer));
+                                            i := 0;
+                                            WHILE (LineResult >= 0) AND (i < v32) DO
+                                                INC (i);
+                                                v16 := big112 [i].params [2];
+                                                Check (LoadFile (big320 [i], v60, v56));
                                                 DEC (v60, v16);
                                                 INC (v56, v16)
                                             END
                                         END;
                                         IF LineResult < 0 THEN
-                                            v44 := DeleteFile (big64)
+                                            v44 := DeleteFile (buffer)
                                         END
                                     END
                                 END
@@ -705,7 +705,7 @@ END ObeyCommands;
         PROCEDURE Echo (VAR arguments : ARRAY OF CHAR);
         VAR
                 v4 : DecodedInformation;
-                r7 : CARDINAL;
+                i : CARDINAL;
                 v12 : CARDINAL;
                 v16 : CARDINAL;
                 r6 : CARDINAL;
@@ -716,15 +716,15 @@ END ObeyCommands;
                 v40 : BOOLEAN;
                 v44 : BOOLEAN;
                 v48 : CARDINAL;
-                r5 : INTEGER;
+                result : INTEGER;
                 v56 : CARDINAL;
-                big256 : ARRAY [0..255] OF CHAR;
+                buffer : ARRAY [0..255] OF CHAR;
                 big80 : ARRAY [0..79] OF CHAR;
         BEGIN
-                r5 := DecodeInit (v4,
+                result := DecodeInit (v4,
                     "NL=Line/L/? Chars/K/C/? TERMinate/S CR/S LF/S TO=OUTput/K[OUTPUT:]",
                         arguments);
-                IF r5 < 0 THEN
+                IF result < 0 THEN
                     PutLine (arguments)
                 ELSE
                     Check (GetNumberOfValues (v12, "Line", v4));
@@ -764,29 +764,29 @@ END ObeyCommands;
                         IF v48 < 80 THEN
                             big80 [v48] := 0C
                         END;
-                        r5 := FindOutput (big80);
-                        Check (r5)
+                        result := FindOutput (big80);
+                        Check (result)
                     END;
                     IF LineResult >= 0 THEN
-                        r6 := r5;
-                        r7 := 0;
-                        WHILE (LineResult >= 0) AND (r7 < v16) DO
-                            INC (r7);
-                            Check (GetCardinalArg (v24, "Chars", r7, v4));
-                            big256 [r7 - 1] := CHAR (v24 MOD 256)
+                        r6 := result;
+                        i := 0;
+                        WHILE (LineResult >= 0) AND (i < v16) DO
+                            INC (i);
+                            Check (GetCardinalArg (v24, "Chars", i, v4));
+                            buffer [i - 1] := CHAR (v24 MOD 256)
                         END;
-                        r7 := 0;
-                        WHILE (LineResult >= 0) AND (r7 < v16) DO
-                            INC (r7);
-                            Check (SWriteByte (r6, ORD (big256 [r7 - 1])))
+                        i := 0;
+                        WHILE (LineResult >= 0) AND (i < v16) DO
+                            INC (i);
+                            Check (SWriteByte (r6, ORD (buffer [i - 1])))
                         END;
-                        r7 := 0;
-                        WHILE (LineResult >= 0) AND (r7 < v12) DO
-                            INC (r7);
-                            Check (GetStringArg (big256, v48, "Line", r7, v4));
+                        i := 0;
+                        WHILE (LineResult >= 0) AND (i < v12) DO
+                            INC (i);
+                            Check (GetStringArg (buffer, v48, "Line", i, v4));
                             IF LineResult >= 0 THEN
-                                Check (SBlockWrite (v56, r6, v48, ADR (big256 [0])));
-                                IF (LineResult >= 0) AND ((r7 < v12) OR v32) THEN
+                                Check (SBlockWrite (v56, r6, v48, ADR (buffer [0])));
+                                IF (LineResult >= 0) AND ((i < v12) OR v32) THEN
                                     IF v44 THEN
                                         Check (SWriteByte (r6, 13))
                                     END;
@@ -796,10 +796,10 @@ END ObeyCommands;
                                 END
                             END
                         END;
-                        r5 := OutputStream ();
-                        IF (r5 < 0) OR (r6 # CARDINAL (r5)) THEN
-                            r5 := ErrorStream ();
-                            IF (r5 < 0) OR (r6 # CARDINAL (r5)) THEN
+                        result := OutputStream ();
+                        IF (result < 0) OR (r6 # CARDINAL (result)) THEN
+                            result := ErrorStream ();
+                            IF (result < 0) OR (r6 # CARDINAL (result)) THEN
                                 Check (CloseStream (r6))
                             END
                         END
@@ -811,7 +811,7 @@ END ObeyCommands;
         (* Sends the messages of Debug to a stream, or back to the screen. Acorn: 12514 *)
         PROCEDURE SetDebug (arguments : ARRAY OF CHAR);
         VAR
-                r7 : INTEGER;
+                result : INTEGER;
         BEGIN
                 IF LengthC (arguments) = 0 THEN
                     IF CloseStream (DebugStream) < 0 THEN
@@ -819,13 +819,13 @@ END ObeyCommands;
                     DebugStream := 0;
                     UseWrch (RawWrch)
                 ELSE
-                    r7 := FindOutput (arguments);
-                    Check (r7);
-                    IF r7 < 0 THEN
+                    result := FindOutput (arguments);
+                    Check (result);
+                    IF result < 0 THEN
                     ELSE
                         IF CloseStream (DebugStream) < 0 THEN
                         END;
-                        DebugStream := r7;
+                        DebugStream := result;
                         UseWrch (WriteDebug)
                     END
                 END
@@ -853,29 +853,29 @@ END ObeyCommands;
         PROCEDURE Wait (arguments : ARRAY OF CHAR);
         VAR
                 v4 : DecodedInformation;
-                r7 : INTEGER;
+                result : INTEGER;
                 r6 : INTEGER;
                 r5 : INTEGER;
                 v20 : CARDINAL;
                 r4 : INTEGER;
-                unused28 : CARDINAL;
-                unused32 : CARDINAL;
-                big124 : ARRAY [0..123] OF CHAR;
+                unused : CARDINAL;
+                unused2 : CARDINAL;
+                buffer : ARRAY [0..123] OF CHAR;
         BEGIN
                 Check (DecodeInit (v4, "CONTrol/K[KB:]", arguments));
                 IF LineResult < 0 THEN
                 ELSE
-                    Check (GetStringArg (big124, v20, "control", 1, v4));
+                    Check (GetStringArg (buffer, v20, "control", 1, v4));
                     IF LineResult < 0 THEN
                     ELSE
-                        r4 := FindInput (big124);
+                        r4 := FindInput (buffer);
                         Check (r4);
                         IF LineResult < 0 THEN
                         ELSE
                             r6 := r4;
                             REPEAT
-                                r7 := SReadByte (r6)
-                            UNTIL (r7 < 0) OR (r7 = 10) OR (r7 = 13);
+                                result := SReadByte (r6)
+                            UNTIL (result < 0) OR (result = 10) OR (result = 13);
                             r5 := InputStream ();
                             IF (r5 < 0) OR (r5 # r4) THEN
                                 r5 := ControlStream ();
@@ -883,7 +883,7 @@ END ObeyCommands;
                                     Check (CloseStream (r6))
                                 END
                             END;
-                            Check (r7)
+                            Check (result)
                         END
                     END;
                     Check (DecodeEnd (v4))
@@ -927,7 +927,7 @@ END ObeyCommands;
             PROCEDURE StartFile (kind : CHAR; arguments : ARRAY OF CHAR);
             VAR
                         v4 : DecodedInformation;
-                        big124 : ARRAY [0..123] OF CHAR;
+                        buffer : ARRAY [0..123] OF CHAR;
                         big124x : ARRAY [0..123] OF CHAR;
                         r7 : CARDINAL;
                         v20 : INTEGER;
@@ -943,14 +943,14 @@ END ObeyCommands;
                             r7 := XGetStringArg (big124x, "FILEname", 1, v4);
                             r7 := XGetStringArg (arguments, "ARGUMENTS", 1, v4);
                             IF XGetPresence ("NAME", v4) THEN
-                                r7 := XGetStringArg (big124, "NAME", 1, v4)
+                                r7 := XGetStringArg (buffer, "NAME", 1, v4)
                             ELSE
-                                CopyCC (big124x, big124)
+                                CopyCC (big124x, buffer)
                             END;
                             IF kind = "O" THEN
-                                Check (ObeyFile (v20, big124x, big124, arguments))
+                                Check (ObeyFile (v20, big124x, buffer, arguments))
                             ELSE
-                                Check (RunFile (v20, big124x, big124, arguments))
+                                Check (RunFile (v20, big124x, buffer, arguments))
                             END;
                             IF LineResult >= 0 THEN
                                 Check (v20)
@@ -1015,40 +1015,40 @@ END ObeyCommands;
         PROCEDURE ExpandAliases (VAR name : ARRAY OF CHAR; VAR arguments : ARRAY OF CHAR) :
             INTEGER;
         VAR
-                big256 : ARRAY [0..254] OF CHAR;
+                buffer : ARRAY [0..254] OF CHAR;
                 big572 : CommandNames;
                 big256x : ARRAY [0..254] OF CHAR;
                 v16 : CARDINAL;
-                v20 : CARDINAL;
+                i : CARDINAL;
                 big256xx : ARRAY [0..254] OF CHAR;
                 v28 : DecodedInformation;
-                r7 : CARDINAL;
+                j : CARDINAL;
         BEGIN
-                FOR r7 := 0 TO 10 DO
-                    CopyCC (name, big572 [r7]);
-                    v20 := 0;
-                    WHILE v20 < r7 DO
-                        IF EqualIgnoringCase (name, big572 [v20]) THEN
+                FOR j := 0 TO 10 DO
+                    CopyCC (name, big572 [j]);
+                    i := 0;
+                    WHILE i < j DO
+                        IF EqualIgnoringCase (name, big572 [i]) THEN
                             RETURN 0
                         END;
-                        INC (v20)
+                        INC (i)
                     END;
-                    ConcatCC ("Alias$", name, big256);
-                    IF GetGlobalString (big256x, v16, big256) < 0 THEN
+                    ConcatCC ("Alias$", name, buffer);
+                    IF GetGlobalString (big256x, v16, buffer) < 0 THEN
                         RETURN 0
                     END;
-                    IF (big256x [0] = ".") AND Divide (big256x, big256, name) AND
+                    IF (big256x [0] = ".") AND Divide (big256x, buffer, name) AND
                         EqualIgnoringCase
-                        (".Key", big256) THEN
-                        v20 := 0;
-                        IF FindC (big256x, "~", v20) THEN
-                            ExtractCC (big256x, v20 + 1, v16, big256xx);
-                            ExtractCC (big256x, 5, v20, big256x);
+                        (".Key", buffer) THEN
+                        i := 0;
+                        IF FindC (big256x, "~", i) THEN
+                            ExtractCC (big256x, i + 1, v16, big256xx);
+                            ExtractCC (big256x, 5, i, big256x);
                             Check (DecodeInit (v28, big256x, arguments));
                             Check (Substitute (big256x, v16, big256xx, v28));
                             Check (DecodeEnd (v28))
                         ELSE
-                            RETURN ErrorAbout (3, big572 [r7])
+                            RETURN ErrorAbout (3, big572 [j])
                         END
                     ELSE
                         big256x [v16] := " ";
@@ -1137,33 +1137,33 @@ END ObeyCommands;
     (* Puts a result in the global string that is for it. Acorn: 12F53 *)
     PROCEDURE SetResultCode (result : INTEGER);
     VAR
-        big12 : ARRAY [0..10] OF CHAR;
+        buffer : ARRAY [0..10] OF CHAR;
         v8 : CARDINAL;
         v12 : INTEGER;
     BEGIN
-        IF CardinalToString (big12, v8, result, 16) >= 0 THEN
-            v12 := SetGlobalString ("CLI$ResultCode", big12)
+        IF CardinalToString (buffer, v8, result, 16) >= 0 THEN
+            v12 := SetGlobalString ("CLI$ResultCode", buffer)
         END
     END SetResultCode;
 
     (* Acorn: 12F93 *)
     PROCEDURE XInterpretString( Line : ARRAY OF CHAR );
     VAR
-        r7 : INTEGER;
+        result : INTEGER;
     BEGIN
-        r7 := InterpretString (Line);
-        IF r7 < 0 THEN
-            SystemSignal (r7, 2)
+        result := InterpretString (Line);
+        IF result < 0 THEN
+            SystemSignal (result, 2)
         END
     END XInterpretString;
 
     (* Acorn: 12FAF *)
     PROCEDURE XInterpretCommands();
     VAR
-        r7 : INTEGER;
+        result : INTEGER;
     BEGIN
-        r7 := InterpretCommands ();
-        IF r7 < 0 THEN
+        result := InterpretCommands ();
+        IF result < 0 THEN
             SystemSignal (LineResult, 0)
         END
     END XInterpretCommands;
@@ -1176,17 +1176,17 @@ END ObeyCommands;
         (* Obeys a command file if there is one with this name. Acorn: 12FC6 *)
         PROCEDURE ObeyIfThere (name : ARRAY OF CHAR) : BOOLEAN;
         VAR
-                big48 : ARRAY [0..47] OF CHAR;
-                v8 : INTEGER;
-                big16 : OSFileArray;
-                big8 : TimeStamp;
+                buffer : ARRAY [0..47] OF CHAR;
+                result : INTEGER;
+                block : OSFileArray;
+                stamp : TimeStamp;
         BEGIN
-                IF GetFileInformation (big16, big8, name) # 1 THEN
+                IF GetFileInformation (block, stamp, name) # 1 THEN
                     RETURN FALSE
                 END;
-                ConcatCC (".Obey ", name, big48);
-                ConcatCC (big48, " -NoVerbose", big48);
-                v8 := InterpretString (big48);
+                ConcatCC (".Obey ", name, buffer);
+                ConcatCC (buffer, " -NoVerbose", buffer);
+                result := InterpretString (buffer);
                 RETURN TRUE
         END ObeyIfThere;
 

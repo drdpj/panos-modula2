@@ -19,28 +19,28 @@ VAR
 PROCEDURE Transmit (control, port : CARDINAL; data : ARRAY OF CHAR; length : CARDINAL) : INTEGER;
 VAR
     r7 : INTEGER;
-    big12 : ARRAY [0..11] OF CHAR;
+    buffer : ARRAY [0..11] OF CHAR;
     r5 : CARDINAL;
-    r4 : INTEGER;
+    result : INTEGER;
 BEGIN
-    big12 [1] := CHAR (port);
-    big12 [2] := CHAR (255);
-    big12 [3] := CHAR (255);
+    buffer [1] := CHAR (port);
+    buffer [2] := CHAR (255);
+    buffer [3] := CHAR (255);
     FOR r7 := 4 TO 11 DO
-        big12 [r7] := " "
+        buffer [r7] := " "
     END;
     IF length > 8 THEN
         length := 8
     END;
     FOR r7 := 1 TO length DO
-        big12 [3 + r7] := CHAR (ORD (data [r7 - 1]))
+        buffer [3 + r7] := CHAR (ORD (data [r7 - 1]))
     END;
     REPEAT
-        big12 [0] := CHAR (128 + control);
-        r4 := TKCALL (7, 16, ADR (big12 [0]))
-    UNTIL big12 [0] # 0C;
+        buffer [0] := CHAR (128 + control);
+        result := TKCALL (7, 16, ADR (buffer [0]))
+    UNTIL buffer [0] # 0C;
     REPEAT
-        r4 := TKCALL (6, 50, 0);
+        result := TKCALL (6, 50, 0);
         r5 := REGISTER (2)
     UNTIL NOT (7 IN BITSET (r5));
     IF 6 IN BITSET (r5) THEN
@@ -53,39 +53,39 @@ END Transmit;
 PROCEDURE OpenReceive (block : ReceiveBlock) : CARDINAL;
 VAR
     r5 : ADDRESS;
-    big16 : ARRAY [0..15] OF CHAR;
-    v12 : INTEGER;
-    unused16 : CARDINAL;
+    buffer : ARRAY [0..15] OF CHAR;
+    result : INTEGER;
+    unused : CARDINAL;
 BEGIN
     WITH block DO
     r5 := Buffer + Length;
-        big16 [0] := 0C;
-        big16 [1] := 177C;
-        big16 [2] := CHAR (Port);
-        big16 [3] := CHAR (Station);
-        big16 [4] := CHAR (Network);
-        big16 [5] := CHAR (Buffer MOD 256);
-        big16 [6] := CHAR (Buffer DIV 256 MOD 256);
-        big16 [7] := CHAR (Buffer DIV 10000H MOD 256);
-        big16 [8] := CHAR (Buffer DIV 1000000H MOD 256);
-        big16 [9] := CHAR (r5 MOD 256);
-        big16 [10] := CHAR (r5 DIV 256 MOD 256);
-        big16 [11] := CHAR (r5 DIV 10000H MOD 256);
-        big16 [12] := CHAR (r5 DIV 1000000H MOD 256);
-        v12 := TKCALL (7, 17, ADR (big16 [0]), big16 [4])
+        buffer [0] := 0C;
+        buffer [1] := 177C;
+        buffer [2] := CHAR (Port);
+        buffer [3] := CHAR (Station);
+        buffer [4] := CHAR (Network);
+        buffer [5] := CHAR (Buffer MOD 256);
+        buffer [6] := CHAR (Buffer DIV 256 MOD 256);
+        buffer [7] := CHAR (Buffer DIV 10000H MOD 256);
+        buffer [8] := CHAR (Buffer DIV 1000000H MOD 256);
+        buffer [9] := CHAR (r5 MOD 256);
+        buffer [10] := CHAR (r5 DIV 256 MOD 256);
+        buffer [11] := CHAR (r5 DIV 10000H MOD 256);
+        buffer [12] := CHAR (r5 DIV 1000000H MOD 256);
+        result := TKCALL (7, 17, ADR (buffer [0]), buffer [4])
     END;
-    RETURN ORD (big16 [0])
+    RETURN ORD (buffer [0])
 END OpenReceive;
 
 (* Looks up to so many times whether the message has come. Acorn: 138EB *)
 PROCEDURE WaitForReply (handle, tries : CARDINAL) : CARDINAL;
 VAR
     r7 : CARDINAL;
-    r4 : INTEGER;
+    result : INTEGER;
 BEGIN
     REPEAT
         DEC (tries);
-        r4 := TKCALL (6, 51, handle);
+        result := TKCALL (6, 51, handle);
         r7 := REGISTER (2)
     UNTIL (r7 # NoReply) OR (tries = 0);
     RETURN r7
@@ -94,9 +94,9 @@ END WaitForReply;
 (* Acorn: 1391F *)
 PROCEDURE CloseReceive (handle : CARDINAL);
 VAR
-    v4 : INTEGER;
+    result : INTEGER;
 BEGIN
-    v4 := TKCALL (6, 52, handle)
+    result := TKCALL (6, 52, handle)
 END CloseReceive;
 
 (* Finds out the number of the network that this machine is on. Acorn: 1393B *)
@@ -106,8 +106,8 @@ VAR
     r6 : CARDINAL;
     r5 : CARDINAL;
     big24 : ReceiveBlock;
-    unused20 : CARDINAL;
-    unused24 : CARDINAL;
+    unused : CARDINAL;
+    unused2 : CARDINAL;
 BEGIN
     big24.Station := 0;
     big24.Network := 0;
@@ -140,26 +140,26 @@ VAR
     (* Reads a part of the text as a number. Acorn: 139C1 *)
     PROCEDURE Number (first, last : CARDINAL) : INTEGER;
     VAR
-            r7 : CARDINAL;
+            i : CARDINAL;
             r6 : INTEGER;
             r5 : BOOLEAN;
     BEGIN
             r6 := 0;
             r5 := FALSE;
-            FOR r7 := first TO last DO
-                IF (text [r7] > "9") OR (text [r7] < "0") THEN
-                    IF (text [r7] = "/") OR (text [r7] = " ") THEN
+            FOR i := first TO last DO
+                IF (text [i] > "9") OR (text [i] < "0") THEN
+                    IF (text [i] = "/") OR (text [i] = " ") THEN
                         RETURN r6
                     END;
                     RETURN FileErrorAbout (BadNetworkID, text)
                 END;
-                IF text [r7] = " " THEN
+                IF text [i] = " " THEN
                     IF r5 THEN
                         RETURN r6
                     END
                 ELSE
                     r5 := TRUE;
-                    r6 := r6 * 10 + INTEGER (ORD (text [r7]) - 48)
+                    r6 := r6 * 10 + INTEGER (ORD (text [i]) - 48)
                 END
             END;
             RETURN r6
@@ -208,22 +208,22 @@ END HasEconet;
 (* Acorn: 13B2E *)
 PROCEDURE SetTimeFromServer;
 VAR
-    r7 : CARDINAL;
-    r5 : INTEGER;
-    big128 : ARRAY [0..127] OF CHAR;
-    big8 : TimeStamp;
+    i : CARDINAL;
+    result : INTEGER;
+    buffer : ARRAY [0..127] OF CHAR;
+    stamp : TimeStamp;
 BEGIN
-    FOR r7 := 0 TO 8 DO
-        big128 [r7] := 0C
+    FOR i := 0 TO 8 DO
+        buffer [i] := 0C
     END;
-    big128 [1] := 5C;
-    big128 [3] := 20C;
-    r5 := TKCALL (7, 20, ADR (big128 [0]));
-    IF ORD (big128 [3]) = 0 THEN
-        r5 := BinaryTimeOfParts (big8, ORD (big128 [5]) DIV 16 + 81, ORD (big128 [5]) MOD 16, ORD
-            (big128 [4]), ORD (big128 [6]), ORD (big128 [7]), ORD (big128 [8]), 0);
-        IF r5 >= 0 THEN
-            r5 := SetBinaryTime (big8)
+    buffer [1] := 5C;
+    buffer [3] := 20C;
+    result := TKCALL (7, 20, ADR (buffer [0]));
+    IF ORD (buffer [3]) = 0 THEN
+        result := BinaryTimeOfParts (stamp, ORD (buffer [5]) DIV 16 + 81, ORD (buffer [5]) MOD 16, ORD
+            (buffer [4]), ORD (buffer [6]), ORD (buffer [7]), ORD (buffer [8]), 0);
+        IF result >= 0 THEN
+            result := SetBinaryTime (stamp)
         END
     END
 END SetTimeFromServer;

@@ -201,34 +201,34 @@ END Initialise;
 (* A program is about to run, or has ended. Acorn: 13FF7 *)
 PROCEDURE PushEnvironment;
 VAR
-    v4 : INTEGER;
+    result : INTEGER;
 BEGIN
-    v4 := Flush ()
+    result := Flush ()
 END PushEnvironment;
 
 (* A program is about to run, or has ended. Acorn: 14003 *)
 PROCEDURE PopEnvironment;
 VAR
-    v4 : INTEGER;
+    result : INTEGER;
 BEGIN
-    v4 := Flush ()
+    result := Flush ()
 END PopEnvironment;
 
 (* Puts a character in the buffer. A new line needs a return too. Acorn: 1400F *)
 PROCEDURE Put (ch : CHAR) : INTEGER;
 VAR
-    r7 : INTEGER;
+    result : INTEGER;
 BEGIN
     IF ch = 12C THEN
-        r7 := Put (15C);
-        IF r7 < 0 THEN
-            RETURN r7
+        result := Put (15C);
+        IF result < 0 THEN
+            RETURN result
         END
     END;
     IF Used >= 100 THEN
-        r7 := Flush ();
-        IF r7 < 0 THEN
-            RETURN r7
+        result := Flush ();
+        IF result < 0 THEN
+            RETURN result
         END
     END;
     Buffer [Used] := ch;
@@ -241,26 +241,26 @@ END Put;
    FAULT: a tab can take the count past 20, and then it never looks again. Acorn: 1404B *)
 PROCEDURE Flush () : INTEGER;
 VAR
-    r7 : INTEGER;
-    r6 : CHAR;
-    r5 : CARDINAL;
+    result : INTEGER;
+    ch : CHAR;
+    i : CARDINAL;
     r4 : INTEGER;
 BEGIN
     r4 := 0;
     OSByte (3, 26);
-    r5 := 0;
-    WHILE (r5 < Used) AND (r4 >= 0) DO
-        r6 := Buffer [r5];
-        INC (r5);
-        IF NOT Raw AND (r6 = 11C) THEN
+    i := 0;
+    WHILE (i < Used) AND (r4 >= 0) DO
+        ch := Buffer [i];
+        INC (i);
+        IF NOT Raw AND (ch = 11C) THEN
             REPEAT
-                r7 := TKCALL (1, 32);
+                result := TKCALL (1, 32);
                 INC (Column);
                 INC (SinceEscape)
             UNTIL IsTab (Column)
         ELSE
-            r7 := TKCALL (1, CARDINAL (r6));
-            IF r6 = 12C THEN
+            result := TKCALL (1, CARDINAL (ch));
+            IF ch = 12C THEN
                 Column := 0
             ELSE
                 INC (Column)
@@ -283,7 +283,7 @@ END Flush;
 (* Turns the printer on. Acorn: 140F2 *)
 PROCEDURE StartPrinter () : INTEGER;
 VAR
-    r7 : INTEGER;
+    result : INTEGER;
     r6 : INTEGER;
     r5 : CARDINAL;
 BEGIN
@@ -292,29 +292,29 @@ BEGIN
     END;
     r6 := TKCALL (6, 3, 0);
     r5 := REGISTER (2);
-    r7 := TKCALL (1, 2);
+    result := TKCALL (1, 2);
     r6 := TKCALL (6, 0, 1);
-    IF (r7 < 0) OR (r6 < 0) THEN
-        r7 := IOError (PrinterNotAvailable)
+    IF (result < 0) OR (r6 < 0) THEN
+        result := IOError (PrinterNotAvailable)
     END;
     r6 := TKCALL (6, 3, r5);
-    IF r7 >= 0 THEN
+    IF result >= 0 THEN
         InUse := TRUE
     END;
-    RETURN r7
+    RETURN result
 END StartPrinter;
 
 (* Acorn: 14166 *)
 PROCEDURE StopPrinter;
 VAR
-    r7 : INTEGER;
+    result : INTEGER;
     r6 : CARDINAL;
-    unused12 : CARDINAL;
+    unused : CARDINAL;
 BEGIN
-    r7 := TKCALL (6, 3, 0);
+    result := TKCALL (6, 3, 0);
     r6 := REGISTER (2);
-    r7 := TKCALL (1, 3);
-    r7 := TKCALL (6, 3, r6);
+    result := TKCALL (1, 3);
+    result := TKCALL (6, 3, r6);
     InUse := FALSE
 END StopPrinter;
 
@@ -322,14 +322,14 @@ END StopPrinter;
 PROCEDURE OpenStream (mode : OpenType; name, data : ARRAY OF CHAR; stream : StreamBlockPtr) :
     INTEGER;
 VAR
-    r6 : INTEGER;
+    result : INTEGER;
 BEGIN
-    r6 := 0;
+    result := 0;
     IF mode # OpenOut THEN
-        r6 := IOError (BadOpenType)
+        result := IOError (BadOpenType)
     ELSE
-        r6 := StartPrinter ();
-        IF r6 >= 0 THEN
+        result := StartPrinter ();
+        IF result >= 0 THEN
             WITH stream^ DO
                 Proc := PrinterStream;
                 OpenMode := OpenOut;
@@ -343,7 +343,7 @@ BEGIN
             END
         END
     END;
-    RETURN r6
+    RETURN result
 END OpenStream;
 
 (* Acorn: 141F3 *)
@@ -364,16 +364,16 @@ END Describe;
 PROCEDURE PrinterStream (stream : StreamBlockPtr; operation : StreamOperation; argument : WORD) :
     INTEGER;
 VAR
-    r6 : INTEGER;
-    r5 : CARDINAL;
-    r4 : String;
-    v16 : CapabilitiesPtr;
+    result : INTEGER;
+    i : CARDINAL;
+    text : String;
+    capabilities : CapabilitiesPtr;
 BEGIN
-    r6 := 0;
+    result := 0;
     CASE operation OF
         IOStreamData :
-            v16 := CapabilitiesPtr (argument);
-            WITH v16^ DO
+            capabilities := CapabilitiesPtr (argument);
+            WITH capabilities^ DO
                 IF UserFlag IN stream^.Status THEN
                     Operations := OperationBitsSet{OPOutput}
                 ELSE
@@ -383,28 +383,28 @@ BEGIN
                 DeviceHeight := 66
             END
     |   IOFlushOut :
-            r6 := Flush ()
+            result := Flush ()
     |   IOClose :
-            r6 := Flush ();
+            result := Flush ();
             StopPrinter
     |   IOWrite :
-            r6 := Put (CHAR (argument));
-            IF (r6 >= 0) AND (CHAR (argument) = 12C) THEN
-                r6 := Flush ()
+            result := Put (CHAR (argument));
+            IF (result >= 0) AND (CHAR (argument) = 12C) THEN
+                result := Flush ()
             END
     |   IOBlockWrite :
             WITH stream^ DO
-                r5 := 0;
-                r4 := String (argument);
-                WHILE (r5 < CARDINAL (Param)) AND (r6 >= 0) DO
-                    r6 := Put (r4^ [r5]);
-                    INC (r5)
+                i := 0;
+                text := String (argument);
+                WHILE (i < CARDINAL (Param)) AND (result >= 0) DO
+                    result := Put (text^ [i]);
+                    INC (i)
                 END
             END
     ELSE
-        r6 := IOError (IllegalOperation)
+        result := IOError (IllegalOperation)
     END;
-    RETURN r6
+    RETURN result
 END PrinterStream;
 
 BEGIN

@@ -84,10 +84,10 @@ VAR
 (* Allocates store, or sets the address to NIL. Acorn: 14FA4 *)
 PROCEDURE New (VAR address : ADDRESS; size : CARDINAL);
 VAR
-    r7 : INTEGER;
+    result : INTEGER;
 BEGIN
-    r7 := SystemAllocate (address, size);
-    IF r7 < 0 THEN
+    result := SystemAllocate (address, size);
+    IF result < 0 THEN
         address := NIL
     END
 END New;
@@ -97,21 +97,21 @@ END New;
 PROCEDURE FindFree (VAR directory : FilePtr);
 VAR
     v4 : SectionPtr;
-    r7 : CARDINAL;
+    i : CARDINAL;
     r6 : SectionPtr;
 BEGIN
-    r7 := 0;
+    i := 0;
     v4 := Sections;
     r6 := v4;
-    WHILE (v4 # NIL) AND (r7 = 0) DO
-        INC (r7);
-        WHILE (r7 <= 10) AND (v4^.Directories [r7].Magic = 52434C53H) DO
-            INC (r7)
+    WHILE (v4 # NIL) AND (i = 0) DO
+        INC (i);
+        WHILE (i <= 10) AND (v4^.Directories [i].Magic = 52434C53H) DO
+            INC (i)
         END;
-        IF r7 > 10 THEN
+        IF i > 10 THEN
             r6 := v4;
             v4 := v4^.Next;
-            r7 := 0
+            i := 0
         END
     END;
     IF v4 = NIL THEN
@@ -126,19 +126,19 @@ BEGIN
             r6^.Next := v4
         END;
         v4^.Next := NIL;
-        FOR r7 := 1 TO 10 DO
-            v4^.Directories [r7].Magic := 35C43425H
+        FOR i := 1 TO 10 DO
+            v4^.Directories [i].Magic := 35C43425H
         END;
-        r7 := 1
+        i := 1
     END;
-    directory := ADR (v4^.Directories [r7])
+    directory := ADR (v4^.Directories [i])
 END FindFree;
 
 (* Frees the record of a directory. If its section has no others, gives that back. The first
    section always has the root. Acorn: 1508A *)
 PROCEDURE FreeDirectory (VAR directory : FilePtr);
 VAR
-    r7 : CARDINAL;
+    i : CARDINAL;
     v8 : SectionPtr;
     r6 : SectionPtr;
     v16 : CARDINAL;
@@ -148,11 +148,11 @@ BEGIN
     r6 := Sections;
     LOOP
         r4 := TRUE;
-        FOR r7 := 1 TO 10 DO
-            IF directory = ADR (r6^.Directories [r7]) THEN
+        FOR i := 1 TO 10 DO
+            IF directory = ADR (r6^.Directories [i]) THEN
                 directory^.Magic := 35C43425H;
-                v16 := r7
-            ELSIF r6^.Directories [r7].Magic = 52434C53H THEN
+                v16 := i
+            ELSIF r6^.Directories [i].Magic = 52434C53H THEN
                 r4 := FALSE
             END
         END;
@@ -191,7 +191,7 @@ END Use;
    size is negative. For no bytes it is NIL. Acorn: 1515C *)
 PROCEDURE NewExtent (VAR extent : ExtentPtr; size : INTEGER) : INTEGER;
 VAR
-    r5 : INTEGER;
+    result : INTEGER;
 BEGIN
     IF size < 0 THEN
         size := -16400
@@ -199,12 +199,12 @@ BEGIN
         INC (size, 16)
     END;
     IF size # 16 THEN
-        r5 := SystemAllocate (extent, size);
-        IF r5 < 0 THEN
-            RETURN r5
+        result := SystemAllocate (extent, size);
+        IF result < 0 THEN
+            RETURN result
         END;
         IF size < 0 THEN
-            size := r5
+            size := result
         END;
         IF size <= 16 THEN
             SystemDeallocate (extent);
@@ -242,16 +242,16 @@ END FreeExtents;
 PROCEDURE Create (directory : FilePtr; name : ARRAY OF CHAR; size : INTEGER) : INTEGER;
 VAR
     v4 : FilePtr;
-    r6 : INTEGER;
+    result : INTEGER;
     v12 : INTEGER;
     v16 : ExtentPtr;
 BEGIN
     IF FindIn (directory, name) # 0 THEN
         RETURN FileErrorAbout (FileAlreadyExists, name)
     END;
-    r6 := NewExtent (v16, size);
-    IF r6 < 0 THEN
-        RETURN r6
+    result := NewExtent (v16, size);
+    IF result < 0 THEN
+        RETURN result
     END;
     New (v4, 56);
     IF v4 = NIL THEN
@@ -272,11 +272,11 @@ BEGIN
         LoadAddress := 0;
         ExecAddress := 0
     END;
-    IF r6 >= 0 THEN
+    IF result >= 0 THEN
         v4^.Length := 0;
-        r6 := Use (v4)
+        result := Use (v4)
     END;
-    RETURN r6
+    RETURN result
 END Create;
 
 (* Deletes a file, or a directory with nothing in it. FAULT: a file that is open is deleted too.
@@ -286,7 +286,7 @@ VAR
     v4 : FilePtr;
     r7 : FilePtr;
     r6 : CARDINAL;
-    r4 : INTEGER;
+    result : INTEGER;
     v20 : PathRelation;
     v24 : CARDINAL;
     v28 : CARDINAL;
@@ -296,9 +296,9 @@ BEGIN
     IF r6 = 0 THEN
         RETURN FileErrorAbout (FileNotFound, name)
     END;
-    r4 := CheckAttributes (v4, {3});
-    IF r4 < 0 THEN
-        RETURN r4
+    result := CheckAttributes (v4, {3});
+    IF result < 0 THEN
+        RETURN result
     END;
     IF (v4^.Contents # NIL) AND (v4^.Contents # Root) THEN
         RETURN FileErrorAbout (DirectoryNotEmpty, name)
@@ -332,13 +332,13 @@ END Delete;
    directory has been made. Acorn: 1536C *)
 PROCEDURE CreateDirectory (path : ARRAY OF CHAR) : INTEGER;
 VAR
-    r6 : INTEGER;
+    result : INTEGER;
     v8 : FilePtr;
     v12 : FilePtr;
 BEGIN
-    r6 := FindDirectory (v12, path);
-    IF r6 < 0 THEN
-        RETURN r6
+    result := FindDirectory (v12, path);
+    IF result < 0 THEN
+        RETURN result
     END;
     IF FindIn (v12, path) # 0 THEN
         RETURN FileErrorAbout (DirectoryAlreadyExists, path)
@@ -361,8 +361,8 @@ BEGIN
             Length := 0;
             LoadAddress := 0;
             ExecAddress := 0;
-            r6 := BinaryTime (Stamp);
-            RETURN r6
+            result := BinaryTime (Stamp);
+            RETURN result
         END
     END
 END CreateDirectory;
@@ -423,23 +423,23 @@ END FindIn;
 (* Finds a file, and the directory that it is in. Returns what it is, or an error. Acorn: 1552A *)
 PROCEDURE Find (VAR directory, file : FilePtr; path : ARRAY OF CHAR) : INTEGER;
 VAR
-    r7 : INTEGER;
+    result : INTEGER;
 BEGIN
-    r7 := FindDirectory (directory, path);
-    IF r7 >= 0 THEN
+    result := FindDirectory (directory, path);
+    IF result >= 0 THEN
         file := directory;
-        r7 := FindIn (file, path)
+        result := FindIn (file, path)
     END;
-    RETURN r7
+    RETURN result
 END Find;
 
 (* Acorn: 1556F *)
 PROCEDURE IsOpen (file : FilePtr) : BOOLEAN;
 VAR
-    r7 : CARDINAL;
+    i : CARDINAL;
 BEGIN
-    FOR r7 := 1 TO 10 DO
-        IF OpenFiles [r7].InUse AND (OpenFiles [r7].File = file) THEN
+    FOR i := 1 TO 10 DO
+        IF OpenFiles [i].InUse AND (OpenFiles [i].File = file) THEN
             RETURN TRUE
         END
     END;
@@ -449,7 +449,7 @@ END IsOpen;
 (* Checks that a file has these attributes. The root is always locked. Acorn: 155BB *)
 PROCEDURE CheckAttributes (file : FilePtr; wanted : BITSET) : INTEGER;
 VAR
-    r7 : CARDINAL;
+    i : CARDINAL;
     r5 : BITSET;
 BEGIN
     r5 := wanted - file^.Attributes;
@@ -458,9 +458,9 @@ BEGIN
     END;
     IF r5 = {} THEN
     ELSE
-        FOR r7 := 0 TO 9 DO
-            IF r7 IN r5 THEN
-                CASE r7 OF
+        FOR i := 0 TO 9 DO
+            IF i IN r5 THEN
+                CASE i OF
                     3 :
                         RETURN FileErrorAbout (FileIsLocked, file^.Name)
                 |   0 :
@@ -478,29 +478,29 @@ END CheckAttributes;
 PROCEDURE Open (mode : OpenType; size : INTEGER; VAR number : CARDINAL; path : ARRAY OF CHAR) :
     INTEGER;
 VAR
-    r7 : INTEGER;
+    result : INTEGER;
     v8 : FilePtr;
     v12 : FilePtr;
     r6 : CARDINAL;
 BEGIN
-    r7 := 0;
+    result := 0;
     IF LengthC (path) = 0 THEN
         RETURN FileError (12)
     END;
-    r7 := FindDirectory (v8, path);
-    IF r7 < 0 THEN
-        RETURN r7
+    result := FindDirectory (v8, path);
+    IF result < 0 THEN
+        RETURN result
     END;
     v12 := v8;
     r6 := FindIn (v12, path);
     CASE mode OF
         OpenIn :
             IF r6 = 0 THEN
-                r7 := FileErrorAbout (FileNotFound, path)
+                result := FileErrorAbout (FileNotFound, path)
             ELSE
-                r7 := CheckAttributes (v12, {0});
-                IF r7 >= 0 THEN
-                    r7 := Use (v12)
+                result := CheckAttributes (v12, {0});
+                IF result >= 0 THEN
+                    result := Use (v12)
                 END
             END
     |   OpenUpdate :
@@ -510,30 +510,30 @@ BEGIN
             IF IsOpen (v12) THEN
                 RETURN FileErrorAbout (FileIsOpen, path)
             END;
-            r7 := CheckAttributes (v12, {0, 1});
-            IF r7 >= 0 THEN
-                r7 := Use (v12)
+            result := CheckAttributes (v12, {0, 1});
+            IF result >= 0 THEN
+                result := Use (v12)
             END
     |   OpenOut :
             IF r6 # 0 THEN
-                r7 := CheckAttributes (v12, {1, 3});
+                result := CheckAttributes (v12, {1, 3});
                 CopyCC (v12^.Name, path);
-                IF r7 >= 0 THEN
-                    r7 := Delete (v8, path)
+                IF result >= 0 THEN
+                    result := Delete (v8, path)
                 END
             END;
-            IF r7 >= 0 THEN
-                r7 := Create (v8, path, size)
+            IF result >= 0 THEN
+                result := Create (v8, path, size)
             END
     ELSE
-        r7 := IOError (ImplementationFail)
+        result := IOError (ImplementationFail)
     END;
-    IF r7 >= 0 THEN
-        number := r7;
+    IF result >= 0 THEN
+        number := result;
         OpenFiles [number].Mode := mode;
         OpenFiles [number].Offset := 0
     END;
-    RETURN r7
+    RETURN result
 END Open;
 
 (* Makes a whole path, which begins at the root. A '-' at the end is taken off. '&' is the root
@@ -541,21 +541,21 @@ END Open;
    it is a name, which isn't there. Acorn: 15793 *)
 PROCEDURE WholePath (data : ARRAY OF CHAR; VAR path : ARRAY OF CHAR) : INTEGER;
 VAR
-    v4 : CARDINAL;
+    i : CARDINAL;
 BEGIN
-    v4 := 0;
-    IF FindC (data, ":", v4) THEN
+    i := 0;
+    IF FindC (data, ":", i) THEN
         RETURN FileErrorAbout (EmbeddedSpecialCharacter, data)
     END;
-    v4 := LengthC (data);
-    IF (v4 # 0) AND (data [v4 - 1] = "-") THEN
-        data [v4 - 1] := 0C;
-        DEC (v4)
+    i := LengthC (data);
+    IF (i # 0) AND (data [i - 1] = "-") THEN
+        data [i - 1] := 0C;
+        DEC (i)
     END;
     IF data [0] = "&" THEN
         IF (data [1] = ".") AND (data [2] = "$") THEN
-            ExtractCC (data, 2, v4, data);
-            DEC (v4, 2)
+            ExtractCC (data, 2, i, data);
+            DEC (i, 2)
         ELSE
             data [0] := "$"
         END
@@ -565,8 +565,8 @@ BEGIN
         RETURN 0
     END;
     IF data [0] = "@" THEN
-        ExtractCC (data, 1, v4, data)
-    ELSIF v4 # 0 THEN
+        ExtractCC (data, 1, i, data)
+    ELSIF i # 0 THEN
         ConcatCC (Dot, data, data)
     END;
     ConcatCC (CurrentPath, data, path);
@@ -578,19 +578,19 @@ END WholePath;
 PROCEDURE StoreDriver (operation : DeviceOperation; name, data : ARRAY OF CHAR;
                        interface : DevInterfaceP) : INTEGER;
 VAR
-    r6 : INTEGER;
+    result : INTEGER;
     v8 : CARDINAL;
     v12 : FilePtr;
     v16 : FilePtr;
     v20 : FilePtr;
     v24 : FilePtr;
-    r5 : CARDINAL;
-    v32 : String;
+    i : CARDINAL;
+    text : String;
     v36 : String;
-    v40 : CARDINAL;
+    j : CARDINAL;
     r4 : ExtentPtr;
-    unused48 : CARDINAL;
-    unused52 : CARDINAL;
+    unused : CARDINAL;
+    unused2 : CARDINAL;
     big124 : PathName;
     v60 : INTEGER;
     v64 : DirEntryPtr;
@@ -600,19 +600,19 @@ VAR
     v80 : CARDINAL;
     v84 : CARDINAL;
 BEGIN
-    v40 := 0;
-    IF FindC (name, "#", v40) THEN
+    j := 0;
+    IF FindC (name, "#", j) THEN
         RETURN FileErrorAbout (BadFSName, name)
     END;
     IF operation IN OperationSet{DevAdd, DevCapabilities, DevLogon, DevLogoff} THEN
     ELSE
-        r6 := WholePath (data, big124);
-        IF r6 < 0 THEN
-            RETURN r6
+        result := WholePath (data, big124);
+        IF result < 0 THEN
+            RETURN result
         END;
         CopyCC (big124, LastPath)
     END;
-    r6 := 0;
+    result := 0;
     CASE operation OF
         DevAdd :
             CopyCC (Dollar, CurrentPath);
@@ -631,8 +631,8 @@ BEGIN
                 OpenFiles [I].InUse := FALSE
             END
     |   DevOpen :
-            r6 := Open (interface^.Mode, -16384, v8, big124);
-            IF r6 >= 0 THEN
+            result := Open (interface^.Mode, -16384, v8, big124);
+            IF result >= 0 THEN
                 WITH interface^.StreamRef^ DO
                     Proc := StoreStream;
                     OpenMode := interface^.Mode;
@@ -641,108 +641,108 @@ BEGIN
                 END
             END
     |   DevLoadFile :
-            r6 := Open (OpenIn, 0, v8, big124);
-            IF (r6 >= 0) AND (OpenFiles [v8].Length > interface^.Buffer.Length) THEN
+            result := Open (OpenIn, 0, v8, big124);
+            IF (result >= 0) AND (OpenFiles [v8].Length > interface^.Buffer.Length) THEN
                 OpenFiles [v8].InUse := FALSE;
-                r6 := FileErrorAbout (FileTooLargeForBuffer, big124)
+                result := FileErrorAbout (FileTooLargeForBuffer, big124)
             END;
-            IF r6 >= 0 THEN
+            IF result >= 0 THEN
                 r4 := OpenFiles [v8].File^.Extents;
                 v36 := String (interface^.Buffer.Data);
                 IF r4 = NIL THEN
                 ELSIF CARDINAL (v36) >= 0FFFF0000H THEN
                     big8.Address := ADR (v36^ [0]);
                     REPEAT
-                        v32 := r4^.Data;
-                        FOR r5 := 0 TO r4^.High DO
-                            big8.Byte := v32^ [r5];
+                        text := r4^.Data;
+                        FOR i := 0 TO r4^.High DO
+                            big8.Byte := text^ [i];
                             v60 := TKCALL (7, 6, ADR (big8));
                             INC (big8.Address)
                         END;
                         r4 := r4^.Next
                     UNTIL r4 = NIL
                 ELSE
-                    v40 := 0;
+                    j := 0;
                     REPEAT
-                        CopyBytes (r4^.High + 1, r4^.Data, ADR (v36^ [v40]));
-                        INC (v40, r4^.High + 1);
+                        CopyBytes (r4^.High + 1, r4^.Data, ADR (v36^ [j]));
+                        INC (j, r4^.High + 1);
                         r4 := r4^.Next
                     UNTIL r4 = NIL
                 END;
                 OpenFiles [v8].InUse := FALSE
             END
     |   DevSaveFile :
-            r6 := Open (OpenOut, interface^.Buffer.Length, v8, big124);
-            IF r6 >= 0 THEN
+            result := Open (OpenOut, interface^.Buffer.Length, v8, big124);
+            IF result >= 0 THEN
                 v36 := OpenFiles [v8].File^.Extents^.Data;
-                v32 := String (interface^.Buffer.Data);
+                text := String (interface^.Buffer.Data);
                 IF interface^.Buffer.Length # 0 THEN
-                    IF CARDINAL (v32) >= 0FFFF0000H THEN
-                        big8.Address := ADR (v32^ [0]);
-                        FOR v40 := 0 TO CARDINAL (interface^.Buffer.Length - 1) DO
+                    IF CARDINAL (text) >= 0FFFF0000H THEN
+                        big8.Address := ADR (text^ [0]);
+                        FOR j := 0 TO CARDINAL (interface^.Buffer.Length - 1) DO
                             v60 := TKCALL (7, 5, ADR (big8));
-                            v36^ [v40] := big8.Byte;
+                            v36^ [j] := big8.Byte;
                             INC (big8.Address)
                         END
                     ELSE
-                        CopyBytes (interface^.Buffer.Length, v32, v36)
+                        CopyBytes (interface^.Buffer.Length, text, v36)
                     END
                 END;
                 OpenFiles [v8].Length := interface^.Buffer.Length;
                 Close (OpenFiles [v8])
             END
     |   DevCreateFile :
-            r6 := FindDirectory (v16, big124);
-            IF r6 >= 0 THEN
-                r6 := FindIn (v16, big124);
-                IF r6 = 0 THEN
-                    r6 := Create (v16, big124, interface^.FileSize);
-                    IF r6 >= 0 THEN
-                        OpenFiles [r6].Mode := OpenOut;
-                        OpenFiles [r6].Length := interface^.FileSize;
-                        Close (OpenFiles [r6])
+            result := FindDirectory (v16, big124);
+            IF result >= 0 THEN
+                result := FindIn (v16, big124);
+                IF result = 0 THEN
+                    result := Create (v16, big124, interface^.FileSize);
+                    IF result >= 0 THEN
+                        OpenFiles [result].Mode := OpenOut;
+                        OpenFiles [result].Length := interface^.FileSize;
+                        Close (OpenFiles [result])
                     END
                 ELSE
-                    r6 := FileErrorAbout (FileAlreadyExists, big124)
+                    result := FileErrorAbout (FileAlreadyExists, big124)
                 END
             END
     |   DevCreateDirectory :
-            r6 := CreateDirectory (big124)
+            result := CreateDirectory (big124)
     |   DevDelete :
-            r6 := FindDirectory (v16, big124);
-            IF r6 >= 0 THEN
-                r6 := Delete (v16, big124)
+            result := FindDirectory (v16, big124);
+            IF result >= 0 THEN
+                result := Delete (v16, big124)
             END
     |   DevRename :
-            r6 := Find (v16, v24, big124);
-            IF r6 >= 0 THEN
-                IF r6 = 0 THEN
-                    r6 := FileErrorAbout (NoSuchFile, big124)
+            result := Find (v16, v24, big124);
+            IF result >= 0 THEN
+                IF result = 0 THEN
+                    result := FileErrorAbout (NoSuchFile, big124)
                 ELSE
-                    IF r6 = 2 THEN
+                    IF result = 2 THEN
                         v84 := ComparePaths (LastPath, CurrentPath, v76, v80);
                         IF v76 # Elsewhere THEN
                             RETURN FileError (37)
                         END;
-                        v40 := 0;
-                        IF FindS (interface^.NewName.Data, "-", v40) THEN
+                        j := 0;
+                        IF FindS (interface^.NewName.Data, "-", j) THEN
                             RETURN FileErrorAbout (EmbeddedSpecialCharacter,
                                 interface^.NewName.Data^)
                         END
                     END;
-                    r6 := CheckAttributes (v24, {3});
-                    IF r6 >= 0 THEN
+                    result := CheckAttributes (v24, {3});
+                    IF result >= 0 THEN
                         CopySC (interface^.NewName.Data, big124);
-                        r6 := WholePath (big124, big124);
-                        IF r6 < 0 THEN
-                            RETURN r6
+                        result := WholePath (big124, big124);
+                        IF result < 0 THEN
+                            RETURN result
                         END;
-                        r6 := FindDirectory (v20, big124);
-                        IF r6 >= 0 THEN
-                            r6 := FindIn (v20, big124);
-                            IF r6 # 0 THEN
+                        result := FindDirectory (v20, big124);
+                        IF result >= 0 THEN
+                            result := FindIn (v20, big124);
+                            IF result # 0 THEN
                                 CopySC (interface^.NewName.Data, big124);
-                                r6 := FileErrorAbout (FileAlreadyExists, big124)
+                                result := FileErrorAbout (FileAlreadyExists, big124)
                             ELSE
                                 IF v16 # v20 THEN
                                     IF v16^.Contents = v24 THEN
@@ -764,12 +764,12 @@ BEGIN
                 END
             END
     |   DevGetInformation :
-            r6 := Find (v16, v24, big124);
-            IF r6 >= 0 THEN
+            result := Find (v16, v24, big124);
+            IF result >= 0 THEN
                 WITH interface^.Information DO
-                    Type := CARDINAL (r6);
-                    IF r6 = 0 THEN
-                        r6 := FileErrorAbout (NoSuchFile, big124)
+                    Type := CARDINAL (result);
+                    IF result = 0 THEN
+                        result := FileErrorAbout (NoSuchFile, big124)
                     ELSE
                         Size := v24^.Length;
                         TimeStamp := v24^.Stamp;
@@ -785,11 +785,11 @@ BEGIN
                 END
             END
     |   DevSetInformation :
-            r6 := Find (v16, v24, big124);
-            IF r6 >= 0 THEN
+            result := Find (v16, v24, big124);
+            IF result >= 0 THEN
                 WITH interface^.Information DO
-                    IF r6 = 0 THEN
-                        r6 := FileErrorAbout (NoSuchFile, big124)
+                    IF result = 0 THEN
+                        result := FileErrorAbout (NoSuchFile, big124)
                     ELSE
                         v24^.Stamp := TimeStamp;
                         v24^.LoadAddress := LoadAddress;
@@ -808,34 +808,34 @@ BEGIN
     |   DevReadDirectory :
             ConcatCC (Colon, CurrentPath, big124);
             ConcatCC (name, big124, big124);
-            FOR v40 := 0 TO LengthC (big124) DO
-                interface^.DirName.Data^ [v40] := big124 [v40]
+            FOR j := 0 TO LengthC (big124) DO
+                interface^.DirName.Data^ [j] := big124 [j]
             END;
             interface^.DirName.Length := LengthC (big124)
     |   DevSelectDirectory :
-            r6 := Find (v16, v24, big124);
-            IF r6 >= 0 THEN
-                IF r6 = 2 THEN
+            result := Find (v16, v24, big124);
+            IF result >= 0 THEN
+                IF result = 2 THEN
                     Current := v24;
                     CopyCC (big124, CurrentPath)
-                ELSIF r6 = 0 THEN
-                    r6 := FileErrorAbout (DirectoryNotFound, big124)
+                ELSIF result = 0 THEN
+                    result := FileErrorAbout (DirectoryNotFound, big124)
                 ELSE
-                    r6 := FileErrorAbout (NotADirectory, big124)
+                    result := FileErrorAbout (NotADirectory, big124)
                 END
             END
     |   DevReadDirectoryNames :
-            r6 := Find (v16, v24, big124);
-            IF r6 >= 0 THEN
-                IF r6 # 2 THEN
-                    r6 := FileErrorAbout (NotADirectory, big124)
+            result := Find (v16, v24, big124);
+            IF result >= 0 THEN
+                IF result # 2 THEN
+                    result := FileErrorAbout (NotADirectory, big124)
                 ELSE
                     v24 := v24^.Contents;
-                    v40 := 0;
-                    WHILE NOT EqualIgnoringCase (v24^.Name, Dollar) AND (r6 >= 0) DO
+                    j := 0;
+                    WHILE NOT EqualIgnoringCase (v24^.Name, Dollar) AND (result >= 0) DO
                         New (v64, 48);
                         IF v64 = NIL THEN
-                            r6 := FileError (6)
+                            result := FileError (6)
                         ELSE
                             WITH v64^ DO
                                 Next := interface^.DirContents;
@@ -868,31 +868,31 @@ BEGIN
                 Reserved1 := 0
             END
     |   DevBufferAddress :
-            r6 := Find (v16, v24, big124);
-            IF r6 >= 0 THEN
-                IF r6 = 1 THEN
+            result := Find (v16, v24, big124);
+            IF result >= 0 THEN
+                IF result = 1 THEN
                     IF (v24^.Extents = NIL) OR (v24^.Extents^.Next # NIL) THEN
-                        r6 := FileErrorAbout (FileNotContiguous, big124)
+                        result := FileErrorAbout (FileNotContiguous, big124)
                     ELSE
                         interface^.StoreBuffer.Data := DataPointer (v24^.Extents^.Data);
                         interface^.StoreBuffer.Length := v24^.Length
                     END
-                ELSIF r6 = 0 THEN
-                    r6 := FileErrorAbout (FileNotFound, big124)
+                ELSIF result = 0 THEN
+                    result := FileErrorAbout (FileNotFound, big124)
                 ELSE
-                    r6 := FileErrorAbout (NotAFile, big124)
+                    result := FileErrorAbout (NotAFile, big124)
                 END
             END
     |   DevFullPathName :
-            FOR v40 := 0 TO LengthC (big124) DO
-                interface^.PhysicalName.Data^ [v40] := big124 [v40]
+            FOR j := 0 TO LengthC (big124) DO
+                interface^.PhysicalName.Data^ [j] := big124 [j]
             END;
             interface^.PhysicalName.Length := LengthC (big124)
     |   DevRemove, DevLogon, DevLogoff :
     ELSE
-        r6 := IOError (IllegalOperation)
+        result := IOError (IllegalOperation)
     END;
-    RETURN r6
+    RETURN result
 END StoreDriver;
 
 (* Finds the extent that a byte of a file is in. Returns the offset of the byte in that. If the
@@ -902,14 +902,14 @@ PROCEDURE FindOffset (offset : CARDINAL; file : FilePtr; VAR extent : ExtentPtr;
     BOOLEAN;
                       extend : BOOLEAN) : INTEGER;
 VAR
-    r6 : INTEGER;
+    result : INTEGER;
 BEGIN
     missing := FALSE;
     IF file^.Extents = NIL THEN
         IF extend THEN
-            r6 := NewExtent (file^.Extents, -1);
-            IF r6 < 0 THEN
-                RETURN r6
+            result := NewExtent (file^.Extents, -1);
+            IF result < 0 THEN
+                RETURN result
             END
         ELSE
             missing := TRUE;
@@ -921,9 +921,9 @@ BEGIN
         DEC (offset, extent^.High + 1);
         IF extent^.Next = NIL THEN
             IF extend THEN
-                r6 := NewExtent (extent^.Next, -1);
-                IF r6 < 0 THEN
-                    RETURN r6
+                result := NewExtent (extent^.Next, -1);
+                IF result < 0 THEN
+                    RETURN result
                 END
             ELSE
                 missing := TRUE;
@@ -938,7 +938,7 @@ END FindOffset;
 (* Closes a file. Acorn: 16193 *)
 PROCEDURE Close (VAR open : OpenFile);
 VAR
-    r6 : INTEGER;
+    result : INTEGER;
     v8 : ExtentPtr;
     v12 : BOOLEAN;
 BEGIN
@@ -946,11 +946,11 @@ BEGIN
         IF open.Length = 0 THEN
             FreeExtents (open.File^.Extents)
         ELSE
-            r6 := FindOffset (open.Length - 1, open.File, v8, v12, FALSE);
-            IF r6 < INTEGER (v8^.High - 30) THEN
-                SystemDeallocateTop (v8, ADR (v8^.Data^ [r6 + 1]))
+            result := FindOffset (open.Length - 1, open.File, v8, v12, FALSE);
+            IF result < INTEGER (v8^.High - 30) THEN
+                SystemDeallocateTop (v8, ADR (v8^.Data^ [result + 1]))
             END;
-            v8^.High := r6
+            v8^.High := result
         END;
         open.File^.Length := open.Length
     END;
@@ -962,25 +962,25 @@ END Close;
 PROCEDURE StoreStream (stream : StreamBlockPtr; operation : StreamOperation; argument : WORD) :
     INTEGER;
 VAR
-    v4 : INTEGER;
+    result : INTEGER;
     r6 : INTEGER;
     v12 : INTEGER;
     v16 : CARDINAL;
     r5 : INTEGER;
-    v24 : String;
+    text : String;
     v28 : String;
-    v32 : CapabilitiesPtr;
+    capabilities : CapabilitiesPtr;
     v36 : ExtentPtr;
     v40 : ExtentPtr;
     v44 : BOOLEAN;
     v48 : INTEGER;
     r4 : CARDINAL;
 BEGIN
-    v4 := 0;
+    result := 0;
     CASE operation OF
         IOStreamData :
-            v32 := CapabilitiesPtr (argument);
-            WITH v32^ DO
+            capabilities := CapabilitiesPtr (argument);
+            WITH capabilities^ DO
                 CASE stream^.OpenMode OF
                     OpenIn :
                         Operations := OperationBitsSet{OPMedia, OPInput, OPSeek}
@@ -996,24 +996,24 @@ BEGIN
             Close (OpenFiles [stream^.File.Number])
     |   IORead, IOCurrentByte :
             IF stream^.OpenMode = OpenOut THEN
-                v4 := IOError (IllegalOperation)
+                result := IOError (IllegalOperation)
             ELSE
                 WITH OpenFiles [stream^.File.Number] DO
-                    v4 := FindOffset (Offset, File, v36, v44, FALSE);
+                    result := FindOffset (Offset, File, v36, v44, FALSE);
                     IF v44 OR (Offset >= Length) THEN
                         stream^.Status := stream^.Status + StreamStatus{FileEnd};
-                        v4 := IOError (EndFile)
-                    ELSIF v4 >= 0 THEN
+                        result := IOError (EndFile)
+                    ELSIF result >= 0 THEN
                         IF operation = IORead THEN
                             INC (Offset)
                         END;
-                        v4 := ORD (v36^.Data^ [v4])
+                        result := ORD (v36^.Data^ [result])
                     END
                 END
             END
     |   IOWrite :
             IF stream^.OpenMode = OpenIn THEN
-                v4 := IOError (IllegalOperation)
+                result := IOError (IllegalOperation)
             ELSE
                 WITH OpenFiles [stream^.File.Number] DO
                     r6 := FindOffset (Offset, File, v36, v44, TRUE);
@@ -1030,9 +1030,9 @@ BEGIN
             END
     |   IOBlockRead :
             IF stream^.OpenMode = OpenOut THEN
-                v4 := IOError (IllegalOperation)
+                result := IOError (IllegalOperation)
             ELSE
-                v24 := String (argument);
+                text := String (argument);
                 r4 := CARDINAL (stream^.Param);
                 v16 := 0;
                 WITH OpenFiles [stream^.File.Number] DO
@@ -1044,7 +1044,7 @@ BEGIN
                         IF r6 >= 0 THEN
                             IF Length <= Offset + r4 THEN
                                 v12 := FindOffset (Length - 1, File, v40, v44, FALSE);
-                                v4 := IOError (EndFile)
+                                result := IOError (EndFile)
                             ELSE
                                 v40 := NIL
                             END;
@@ -1058,28 +1058,28 @@ BEGIN
                                 r5 := r4
                             END;
                             v28 := v36^.Data;
-                            CopyBytes (r5, ADR (v28^ [r6]), ADR (v24^ [v16]));
+                            CopyBytes (r5, ADR (v28^ [r6]), ADR (text^ [v16]));
                             INC (r6, r5);
                             INC (v16, r5);
                             INC (Offset, r5);
                             DEC (r4, r5)
                         ELSE
                             r4 := 0;
-                            v4 := r6
+                            result := r6
                         END;
                         stream^.Param := WORD (v16)
                     UNTIL r4 = 0
                 END;
-                IF (v4 < 0) AND (v4 = IOError (EndFile)) THEN
+                IF (result < 0) AND (result = IOError (EndFile)) THEN
                     stream^.Status := stream^.Status + StreamStatus{FileEnd}
                 END
             END
     |   IOBlockWrite :
             IF stream^.OpenMode = OpenIn THEN
-                v4 := IOError (IllegalOperation)
+                result := IOError (IllegalOperation)
             ELSE
                 r4 := CARDINAL (stream^.Param);
-                v24 := String (argument);
+                text := String (argument);
                 v16 := 0;
                 WITH OpenFiles [stream^.File.Number] DO
                     REPEAT
@@ -1092,7 +1092,7 @@ BEGIN
                                 r5 := r4
                             END;
                             v28 := v36^.Data;
-                            CopyBytes (r5, ADR (v24^ [v16]), ADR (v28^ [r6]));
+                            CopyBytes (r5, ADR (text^ [v16]), ADR (v28^ [r6]));
                             INC (r6, r5);
                             INC (v16, r5);
                             INC (Offset, r5);
@@ -1102,7 +1102,7 @@ BEGIN
                             END
                         ELSE
                             r4 := 0;
-                            v4 := r6
+                            result := r6
                         END;
                         stream^.Param := WORD (v16)
                     UNTIL r4 = 0
@@ -1115,7 +1115,7 @@ BEGIN
             stream^.Param := WORD (OpenFiles [stream^.File.Number].Offset)
     |   IOBytesOutstanding :
             IF stream^.OpenMode = OpenOut THEN
-                v4 := IOError (IllegalOperation)
+                result := IOError (IllegalOperation)
             ELSE
                 WITH OpenFiles [stream^.File.Number] DO
                     stream^.Param := WORD (Length - Offset)
@@ -1123,9 +1123,9 @@ BEGIN
             END
     |   IOFlushOut :
     ELSE
-        v4 := IOError (IllegalOperation)
+        result := IOError (IllegalOperation)
     END;
-    RETURN v4
+    RETURN result
 END StoreStream;
 
 BEGIN

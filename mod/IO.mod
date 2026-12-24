@@ -118,7 +118,7 @@ VAR
     stream : StreamBlockPtr;
     unused : CARDINAL;
     v12 : EnvironmentPtr;
-    unused2 : CARDINAL;
+    unused3 : CARDINAL;
 BEGIN
     ALLOCATE (v12, 24);
     IF v12 = NIL THEN
@@ -163,7 +163,7 @@ VAR
     before : DevicePtr;
     result : INTEGER;
     unused : CARDINAL;
-    unused2 : CARDINAL;
+    unused3 : CARDINAL;
 BEGIN
     IF Current^.Outer = NIL THEN
         Panic ("IO.PopEnvironment fails - no saved environment")

@@ -254,7 +254,7 @@ PROCEDURE Dump(filename: ARRAY OF CHAR;
             environment: UsersEnvironmentPTR): INTEGER;
 VAR
     v4 : ADDRESS;
-    r7 : INTEGER;
+    result : INTEGER;
     v12 : INTEGER;
     big40 : ProgramInfo;
     v20 : ADDRESS;
@@ -265,19 +265,19 @@ BEGIN
     END;
     v4 := ADR (v4);
     GetProgramInfo (big40);
-    r7 := MakeTable (v20, content, big40, v4);
-    IF r7 < 0 THEN
+    result := MakeTable (v20, content, big40, v4);
+    IF result < 0 THEN
     ELSE
-        r7 := FindOutput (filename);
-        IF r7 < 0 THEN
+        result := FindOutput (filename);
+        IF result < 0 THEN
         ELSE
-            r6 := CARDINAL (r7);
-            r7 := WriteFile (r6, v20, big40, environment);
+            r6 := CARDINAL (result);
+            result := WriteFile (r6, v20, big40, environment);
             v12 := CloseStream (r6)
         END;
         SystemDeallocate (v20)
     END;
-    RETURN r7
+    RETURN result
 END Dump;
 
 (* Acorn: 16EE4 *)
@@ -285,11 +285,11 @@ PROCEDURE XDump(filename: ARRAY OF CHAR;
                 content: DumpContentBits;
             environment: UsersEnvironmentPTR);
 VAR
-    r7 : INTEGER;
+    result : INTEGER;
 BEGIN
-    r7 := Dump (filename, content, environment);
-    IF r7 < 0 THEN
-        SystemSignal (r7, 4)
+    result := Dump (filename, content, environment);
+    IF result < 0 THEN
+        SystemSignal (result, 4)
     END
 END XDump;
 
