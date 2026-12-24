@@ -29,56 +29,56 @@ TYPE
 PROCEDURE WriteFile (stream : CARDINAL; table : ADDRESS; VAR information : ProgramInfo;
                      environment : UsersEnvironmentPTR) : INTEGER;
 VAR
-    v4 : ADDRESS;
-    v8 : ADDRESS;
-    v12 : DumpHeader;
-    v16 : IndexHeader;
-    r7 : INTEGER;
-    v24 : CARDINAL;
-    v28 : CARDINAL;
-    r5 : CARDINAL;
-    r4 : IndexEntry;
+    place : ADDRESS;
+    end : ADDRESS;
+    header : DumpHeader;
+    index : IndexHeader;
+    result : INTEGER;
+    size : CARDINAL;
+    written : CARDINAL;
+    i : CARDINAL;
+    entry : IndexEntry;
 
     (* Acorn: 16AC8 *)
     PROCEDURE WriteWord (stream, value : CARDINAL) : INTEGER;
     VAR
-            v4 : CARDINAL;
+            written : CARDINAL;
     BEGIN
-            RETURN SBlockWrite (v4, stream, 4, ADR (value))
+            RETURN SBlockWrite (written, stream, 4, ADR (value))
     END WriteWord;
 
 BEGIN
-    v4 := table;
-    v12 := v4;
-    INC (v4, 12);
-    v24 := v12^.headerSize;
-    v8 := table + v24;
-    r7 := SBlockWrite (v28, stream, v24, table);
-    IF r7 >= 0 THEN
-        WHILE v4 < v8 DO
-            v16 := v4;
-            INC (v4, 8);
-            FOR r5 := 1 TO v16^.entries DO
-                r4 := v4;
-                INC (v4, 12);
-                CASE v16^.type OF
+    place := table;
+    header := place;
+    INC (place, 12);
+    size := header^.headerSize;
+    end := table + size;
+    result := SBlockWrite (written, stream, size, table);
+    IF result >= 0 THEN
+        WHILE place < end DO
+            index := place;
+            INC (place, 8);
+            FOR i := 1 TO index^.entries DO
+                entry := place;
+                INC (place, 12);
+                CASE index^.type OF
                     Environment :
-                        r7 := SBlockWrite (v28, stream, 92, environment)
+                        result := SBlockWrite (written, stream, 92, environment)
                 |   EntryPoint :
-                        r7 := WriteWord (stream, information.Entry)
+                        result := WriteWord (stream, information.Entry)
                 |   ImagePureLoadAddress :
-                        r7 := WriteWord (stream, CARDINAL (information.Sections [0].Address))
+                        result := WriteWord (stream, CARDINAL (information.Sections [0].Address))
                 ELSE
-                    r7 := SBlockWrite (v28, stream, r4^.size, r4^.base)
+                    result := SBlockWrite (written, stream, entry^.size, entry^.base)
                 END;
-                IF r7 < 0 THEN
-                    RETURN r7
+                IF result < 0 THEN
+                    RETURN result
                 END
             END
         END;
         RETURN 0
     ELSE
-        RETURN r7
+        RETURN result
     END
 END WriteFile;
 
@@ -92,29 +92,29 @@ END AddPiece;
 (* Acorn: 16BBD *)
 PROCEDURE AddBlock (address : ADDRESS; size : CARDINAL; VAR argument : WORD);
 VAR
-    r7 : IndexEntry;
-    r6 : PositionPtr;
+    entry : IndexEntry;
+    position : PositionPtr;
 BEGIN
-    r6 := PositionPtr (argument);
-    r7 := IndexEntry (r6^.Next);
-    r7^.base := address;
-    r7^.size := size;
-    r7^.fileOffset := r6^.InFile;
-    AddPiece (r6^, r7)
+    position := PositionPtr (argument);
+    entry := IndexEntry (position^.Next);
+    entry^.base := address;
+    entry^.size := size;
+    entry^.fileOffset := position^.InFile;
+    AddPiece (position^, entry)
 END AddBlock;
 
 (* Acorn: 16BDD *)
 PROCEDURE AddModule (module : ModuleEntryRef; VAR argument : WORD);
 VAR
-    r7 : IndexEntry;
-    r6 : PositionPtr;
+    entry : IndexEntry;
+    position : PositionPtr;
 BEGIN
-    r6 := PositionPtr (argument);
-    r7 := IndexEntry (r6^.Next);
-    r7^.base := ADDRESS (module);
-    r7^.size := 16;
-    r7^.fileOffset := r6^.InFile;
-    AddPiece (r6^, r7)
+    position := PositionPtr (argument);
+    entry := IndexEntry (position^.Next);
+    entry^.base := ADDRESS (module);
+    entry^.size := 16;
+    entry^.fileOffset := position^.InFile;
+    AddPiece (position^, entry)
 END AddModule;
 
 (* Acorn: 16BFE *)
@@ -152,27 +152,27 @@ END CountModules;
 (* Counts the pieces, and returns how large the table will be. Acorn: 16C4C *)
 PROCEDURE Measure (wanted : DumpContentBits; VAR counts : PieceCounts) : INTEGER;
 VAR
-    r7 : DumpContent;
-    r5 : CARDINAL;
+    kind : DumpContent;
+    size : CARDINAL;
 BEGIN
-    r5 := 12;
-    FOR r7 := Environment TO Heap DO
-        IF r7 IN wanted THEN
-            INC (r5, 8);
-            CASE r7 OF
+    size := 12;
+    FOR kind := Environment TO Heap DO
+        IF kind IN wanted THEN
+            INC (size, 8);
+            CASE kind OF
                 ModuleTable :
-                    counts [r7] := CountModules ()
+                    counts [kind] := CountModules ()
             |   Heap :
-                    counts [r7] := CountBlocks ()
+                    counts [kind] := CountBlocks ()
             ELSE
-                counts [r7] := 1
+                counts [kind] := 1
             END;
-            INC (r5, counts [r7] * 12)
+            INC (size, counts [kind] * 12)
         ELSE
-            counts [r7] := 0
+            counts [kind] := 0
         END
     END;
-    RETURN r5
+    RETURN size
 END Measure;
 
 (* Makes the table in the heap. The pieces are counted before the table is allocated, so it has no
@@ -184,12 +184,12 @@ VAR
     counts : PieceCounts;
     result : INTEGER;
     header : DumpHeader;
-    r7 : IndexEntry;
-    r6 : DumpContent;
+    entry : IndexEntry;
+    kind : DumpContent;
     position : Position;
     argument : ADDRESS;
-    r5 : SectionKind;
-    r4 : IndexHeader;
+    section : SectionKind;
+    index : IndexHeader;
 BEGIN
     size := Measure (wanted, counts);
     result := SystemAllocateHere (table, size);
@@ -203,41 +203,41 @@ BEGIN
     header^.content := wanted;
     header^.headerSize := size;
     INC (position.Next, 12);
-    FOR r6 := Environment TO Heap DO
-        IF r6 IN wanted THEN
-            r4 := IndexHeader (position.Next);
-            r4^.type := r6;
-            r4^.entries := counts [r6];
+    FOR kind := Environment TO Heap DO
+        IF kind IN wanted THEN
+            index := IndexHeader (position.Next);
+            index^.type := kind;
+            index^.entries := counts [kind];
             INC (position.Next, 8);
-            r7 := IndexEntry (position.Next);
-            IF r6 IN DumpContentBits {ModuleTable, Heap} THEN
+            entry := IndexEntry (position.Next);
+            IF kind IN DumpContentBits {ModuleTable, Heap} THEN
                 argument := ADR (position);
-                IF r6 = ModuleTable THEN
+                IF kind = ModuleTable THEN
                     ScanModules (AddModule, argument)
                 ELSE
                     ForEachBlock (AddBlock, argument)
                 END
             ELSE
-                CASE r6 OF
+                CASE kind OF
                     Environment :
-                        r7^.base := NIL;
-                        r7^.size := 92
+                        entry^.base := NIL;
+                        entry^.size := 92
                 |   EntryPoint :
-                        r7^.base := NIL;
-                        r7^.size := 4
+                        entry^.base := NIL;
+                        entry^.size := 4
                 |   ImagePureLoadAddress :
-                        r7^.base := NIL;
-                        r7^.size := 4
+                        entry^.base := NIL;
+                        entry^.size := 4
                 |   ImagePure .. ImageUninit :
-                        r5 := SectionKind (ORD (r6) - ORD (ImagePure) + ORD (PureKind));
-                        r7^.base := information.Sections [ORD (r5)].Address;
-                        r7^.size := information.Sections [ORD (r5)].Size
+                        section := SectionKind (ORD (kind) - ORD (ImagePure) + ORD (PureKind));
+                        entry^.base := information.Sections [ORD (section)].Address;
+                        entry^.size := information.Sections [ORD (section)].Size
                 |   Stack :
-                        r7^.base := stack;
-                        r7^.size := CARDINAL (information.Stack) - CARDINAL (stack)
+                        entry^.base := stack;
+                        entry^.size := CARDINAL (information.Stack) - CARDINAL (stack)
                 END;
-                r7^.fileOffset := position.InFile;
-                AddPiece (position, r7)
+                entry^.fileOffset := position.InFile;
+                AddPiece (position, entry)
             END
         END
     END;
@@ -253,29 +253,29 @@ PROCEDURE Dump(filename: ARRAY OF CHAR;
                 content: DumpContentBits;
             environment: UsersEnvironmentPTR): INTEGER;
 VAR
-    v4 : ADDRESS;
+    stack : ADDRESS;
     result : INTEGER;
-    v12 : INTEGER;
-    big40 : ProgramInfo;
-    v20 : ADDRESS;
-    r6 : CARDINAL;
+    ignored : INTEGER;
+    information : ProgramInfo;
+    table : ADDRESS;
+    stream : CARDINAL;
 BEGIN
     IF environment = NIL THEN
         EXCL (content, Environment)
     END;
-    v4 := ADR (v4);
-    GetProgramInfo (big40);
-    result := MakeTable (v20, content, big40, v4);
+    stack := ADR (stack);
+    GetProgramInfo (information);
+    result := MakeTable (table, content, information, stack);
     IF result < 0 THEN
     ELSE
         result := FindOutput (filename);
         IF result < 0 THEN
         ELSE
-            r6 := CARDINAL (result);
-            result := WriteFile (r6, v20, big40, environment);
-            v12 := CloseStream (r6)
+            stream := CARDINAL (result);
+            result := WriteFile (stream, table, information, environment);
+            ignored := CloseStream (stream)
         END;
-        SystemDeallocate (v20)
+        SystemDeallocate (table)
     END;
     RETURN result
 END Dump;
