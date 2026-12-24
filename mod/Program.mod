@@ -271,7 +271,7 @@ BEGIN
 END Run;
 
 (* Returns what the program ended with. A program that ends with an error signals it again here.
-   FAULT: the original never returns after a program that ended well. Its last instruction stops
+   FAULT: this never returns after a program that ended well. Its last instruction stops
    the caller, as the Modula-2 had no RETURN. Acorn: 10E6E *)
 PROCEDURE XRun(ProgramName: ARRAY OF CHAR;
                 ArgumentString: ARRAY OF CHAR): CARDINAL;
