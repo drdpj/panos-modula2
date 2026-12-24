@@ -4,7 +4,7 @@ A reconstruction of the source of Acorn's Panos 1.40, the operating system of th
 
 **The Panos that it makes works.** It starts in Beebium in place of Acorn's, answers commands in the same way, and runs Acorn's compiler and assembler.
 
-It is a replica. **Nothing is repaired**: Acorn's faults are kept, and are marked `FAULT:` at the place where they are.
+It is a replica. **Nothing is repaired**: Acorn's faults are kept, and are marked `FAULT:` at the place where they are. Each has [an issue here](https://github.com/drdpj/panos-modula2/labels/acorn-fault), with the label `acorn-fault`. If you find something that this Panos does and Acorn's doesn't, that is a mistake of ours, and we would like to know.
 
 ## How far it is
 
