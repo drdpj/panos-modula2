@@ -1,0 +1,357 @@
+DEFINITION MODULE IO;
+(* Panos Input/Output. *)
+
+FROM SYSTEM IMPORT ADDRESS, WORD, MAXCARD;
+FROM SystemTypes IMPORT String;
+IMPORT TimeAndDate;
+FROM File IMPORT InfoRec;
+EXPORT QUALIFIED BUFFER, STRING, DataPointer, DevProc, StreamProc, DevInterfaceP, DevInterfaceR,
+    DeviceOperation, OperationBits, OperationBitsSet, IOCapabilities, IOBufferSize, IOBuffer,
+    OpenType, StreamOperation, Stream, StreamStatusBits, StreamStatus, FileHandle, StreamBlockPtr,
+    StreamBlock, AddDevice, RemoveDevice, DeviceType, FindInput, FindOutput, FindUpdate,
+    CloseStream, SelectInput, SelectOutput, SelectUpdate, SetControlStream, SetErrorStream,
+    InputStream, OutputStream, ControlStream, ErrorStream, WriteByte, ReadByte, CurrentByte,
+    BlockRead, BlockWrite, SWriteByte, SReadByte, SCurrentByte, SBlockRead, SBlockWrite,
+    GetFileOffset, SetFileOffset, BytesOutstanding, EndOfFile, FlushOutput, SFlushOutput, SetTabs,
+    GetTabs, FullDeviceType, FullStreamType, StreamType, IOInformation, DeviceName, DevicePtr,
+    Device, Initialise, PushEnvironment, PopEnvironment, RemoveAllDevices, FindDevice, OpenModes,
+    CapabilitiesPtr, DirEntryPtr, DirEntry;
+
+CONST IOBufferSize = 512;     (* Bytes *)
+(* Next two types for read/write char actions in Terminal module *)
+TYPE Reader = PROCEDURE (BOOLEAN): INTEGER;
+TYPE Writer = PROCEDURE (CHAR): INTEGER;
+TYPE StreamKind = (FilingSystem, Terminal, Indirection);
+
+TYPE DataBuffer = POINTER TO ARRAY [0..IOBufferSize-1] OF CHAR;
+
+TYPE IOBuffer =
+     RECORD
+        Index      : CARDINAL;          (* Index of next byte to be read *)
+        ValidBytes : CARDINAL;          (* # bytes in buffer *)
+        CASE StreamKind OF
+          FilingSystem:
+            FilePointer : CARDINAL;     (* Value for first byte in this buffer *)
+        ELSE
+        END;
+        Data       : DataBuffer;
+        BufferSize : [0..IOBufferSize]; (* Actual size of DataBuffer^ *)
+        FourBytes  : CARDINAL;          (* Space for a few bytes if no room *)
+     END;                               (*    for the DataBuffer *)
+
+TYPE DataPointer = POINTER TO ARRAY [0..(MAXCARD DIV 4)-1] OF CHAR;
+
+TYPE BUFFER =
+     RECORD
+        Data    : DataPointer;
+        Length  : CARDINAL;
+     END;
+
+TYPE STRING = RECORD
+                 Data : String;
+                 Length : CARDINAL;
+              END;
+
+TYPE Stream = CARDINAL;
+
+TYPE StreamStatusBits = (
+                         Free,          (* Stream not in use, Not for user's use *)
+                         Protected,     (* Protection from Kill, Not for user's use *)
+                         FileEnd,       (* End of File has been detected,
+                                           must be kept up to date by all
+                                           device drivers *)
+                         UserFlag       (* A flag for user's use *)
+                        );
+
+TYPE StreamStatus = SET OF StreamStatusBits;
+
+TYPE OperationBits = ( OPMedia, OPInteractive,
+                        OPInput, OPOutput, OPUpdate, OPSeek,
+                        OPFiltered );
+
+TYPE OperationBitsSet = SET OF OperationBits;
+
+TYPE IOCapabilities = RECORD
+                        Operations    : OperationBitsSet;
+                        DeviceWidth   : CARDINAL;
+                        DeviceHeight  : CARDINAL;
+                        LeafNameLength: CARDINAL;
+                        Reserved1,
+                        Reserved2,
+                        Reserved3,
+                        Reserved4,
+                        Reserved5,
+                        Reserved6     : CARDINAL
+                      END;
+
+TYPE OpenType = (OpenIn, OpenOut, OpenUpdate, OpenNull);
+     OpenModes = SET OF OpenType;
+     CapabilitiesPtr = POINTER TO IOCapabilities;
+
+TYPE IOInformation =
+     RECORD
+        Type:           CARDINAL;
+        Size:           CARDINAL;
+        Access:         BITSET;
+        TimeStamp:      TimeAndDate.TimeStamp;
+        LoadAddress:    ADDRESS;
+        ExecAddress:    ADDRESS;
+     END;
+
+TYPE DeviceOperation =
+(* These are the operations carried out by devices on named objects *)
+(
+   DevAdd,
+   DevRemove,
+
+   DevOpen,
+
+   DevLoadFile,
+   DevSaveFile,
+
+   DevCreateFile,
+   DevCreateDirectory,
+
+   DevDelete,
+   DevRename,
+
+   DevGetInformation,
+   DevSetInformation,
+   DevReadDirectory,
+
+   DevSelectDirectory,
+   DevReadDirectoryNames,
+
+   DevCapabilities,
+
+   DevBufferAddress,            (* basically for storefiling system *)
+   DevFullPathName,
+
+   DevLogon,                    (* new in 1.4, as is the next. The names are ours *)
+   DevLogoff
+);
+
+(* The interface record for the device operations *)
+
+TYPE DirEntryPtr = POINTER TO DirEntry;
+     DirEntry = RECORD        (* A driver makes one for each file of a directory.
+                                 The names are ours *)
+        Next : DirEntryPtr;
+        Name : ARRAY [0..14] OF CHAR;
+        Info : InfoRec;
+     END;
+
+TYPE DevInterfaceP = POINTER TO DevInterfaceR;
+TYPE StreamBlockPtr = POINTER TO StreamBlock;
+
+TYPE DevInterfaceR =
+        RECORD
+           CASE DeviceOperation OF
+             DevAdd:
+                (* No extra data *)
+           | DevRemove:
+                (* No extra data *)
+           | DevOpen:
+                Mode: OpenType;
+                StreamRef: StreamBlockPtr;
+           | DevLoadFile,
+             DevSaveFile:
+                Buffer: BUFFER;
+           | DevCreateFile:
+                FileSize: CARDINAL;
+           | DevCreateDirectory:
+                DirectorySize: CARDINAL;
+           | DevDelete:
+                (* No extra data *)
+           | DevRename:
+                NewName: STRING;
+           | DevGetInformation,
+             DevSetInformation:
+                Information: IOInformation
+           | DevSelectDirectory:
+                (* No extra data *)
+           | DevReadDirectoryNames:
+                DirContents: DirEntryPtr;
+           | DevReadDirectory:
+                DirName: STRING;
+           | DevCapabilities:
+                Capabilities: IOCapabilities;
+           | DevBufferAddress:
+                StoreBuffer: BUFFER;
+           | DevFullPathName:
+                PhysicalName: STRING;
+           END;
+        END;
+
+TYPE DevProc = PROCEDURE ( DeviceOperation,
+                           ARRAY OF CHAR, (* The device name *)
+                           ARRAY OF CHAR, (* The device data *)
+                           DevInterfaceP ): INTEGER;
+
+TYPE DeviceName = ARRAY [0..9] OF CHAR;
+     DevicePtr = POINTER TO Device;
+     Device =
+     RECORD
+        Name        : DeviceName;
+        Unused      : CARDINAL;
+        Driver      : DevProc;
+        Environment : ADDRESS;  (* The one that it was added in *)
+        Next        : DevicePtr;
+     END;
+
+TYPE StreamOperation =
+(* These are the functions which are carried out by the
+   device specific sections of the IO system.
+*)
+
+(
+   IOStreamData,
+   IOClose,
+   IORead,
+   IOCurrentByte,
+   IOWrite,
+   IOFlushOut,
+   IOBlockRead,
+   IOBlockWrite,
+   IOReadPtr,
+   IOWritePtr,
+   IOBytesOutstanding
+);
+
+TYPE StreamProc = PROCEDURE(StreamBlockPtr, StreamOperation, WORD): INTEGER;
+
+TYPE FileHandle =       (* A file that the BBC Micro has open. The names are ours *)
+     RECORD
+        Number : CARDINAL;      (* 256 * its handle there + the filing system *)
+        Server : ADDRESS;       (* only for the Econet *)
+     END;
+
+TYPE StreamBlock =
+
+     RECORD
+        ObjectName: STRING;     (* Physical FileName of stream object *)
+        Proc    : StreamProc;   (* The procedure to do the hard work *)
+        Status  : StreamStatus; (* Status of this stream *)
+        OpenMode: OpenType;
+        PromptStream: INTEGER;  (* Associated prompt stream or error code *)
+        Param   : WORD;         (* Used to pass extra args to Proc *)
+        Validity: CARDINAL; (* Magic number for stream validity *)
+
+        DeviceID: DevicePtr;       (* Used to signal when device is removed *)
+        Buffer  : IOBuffer;
+        CASE BOOLEAN OF
+          TRUE:
+            UserWord1  : Reader;
+            UserWord2  : Writer;
+        | FALSE:                (* The name of this one is ours *)
+            File       : FileHandle;
+        END;
+
+     END;
+
+(* ------------------------------------------------------------ *)
+PROCEDURE AddDevice(DName  : ARRAY OF CHAR;
+                    DeviceProc : DevProc): INTEGER;
+PROCEDURE RemoveDevice(DName  : ARRAY OF CHAR): INTEGER;
+PROCEDURE DeviceType(VAR Capabilities: IOCapabilities;
+                        Name: ARRAY OF CHAR): INTEGER;
+
+PROCEDURE FindInput(Destination: ARRAY OF CHAR): INTEGER;
+
+PROCEDURE FindOutput(Destination: ARRAY OF CHAR): INTEGER;
+
+PROCEDURE FindUpdate(Destination: ARRAY OF CHAR): INTEGER;
+
+PROCEDURE CloseStream(StreamNumber: CARDINAL): INTEGER;
+
+PROCEDURE SelectInput(StreamNumber: CARDINAL): INTEGER;
+
+PROCEDURE SelectOutput(StreamNumber: CARDINAL): INTEGER;
+
+PROCEDURE SelectUpdate(StreamNumber: CARDINAL): INTEGER;
+
+PROCEDURE SetControlStream(StreamNumber: CARDINAL): INTEGER;
+
+PROCEDURE SetErrorStream(StreamNumber: CARDINAL): INTEGER;
+
+PROCEDURE InputStream(): INTEGER;
+
+PROCEDURE OutputStream(): INTEGER;
+
+PROCEDURE ControlStream(): INTEGER;
+
+PROCEDURE ErrorStream(): INTEGER;
+
+PROCEDURE WriteByte(TheByte: CARDINAL): INTEGER;
+
+PROCEDURE ReadByte(): INTEGER;
+
+PROCEDURE CurrentByte(): INTEGER;
+
+PROCEDURE BlockRead(VAR BytesInserted: CARDINAL;
+                     BlockLength: CARDINAL; BufferAddress: ADDRESS): INTEGER;
+
+PROCEDURE BlockWrite(VAR BytesWritten: CARDINAL;
+                     BlockLength: CARDINAL; BufferAddress: ADDRESS): INTEGER;
+
+PROCEDURE SWriteByte(StreamNumber: CARDINAL; TheByte: CARDINAL): INTEGER;
+
+PROCEDURE SReadByte(StreamNumber: CARDINAL): INTEGER;
+
+PROCEDURE SCurrentByte(StreamNumber: CARDINAL): INTEGER;
+
+PROCEDURE SBlockRead(VAR BytesInserted: CARDINAL;
+                     StreamNumber: CARDINAL; BlockLength: CARDINAL;
+                     BufferAddress: ADDRESS): INTEGER;
+
+PROCEDURE SBlockWrite(VAR BytesWritten: CARDINAL;
+                      StreamNumber: CARDINAL; BlockLength: CARDINAL;
+                      BufferAddress: ADDRESS): INTEGER;
+
+PROCEDURE GetFileOffset(VAR Offset: CARDINAL; StreamNumber: CARDINAL)
+                        : INTEGER;
+
+PROCEDURE SetFileOffset(StreamNumber: CARDINAL; Offset: CARDINAL): INTEGER;
+
+PROCEDURE BytesOutstanding(VAR Available: CARDINAL;
+                           StreamNumber: CARDINAL): INTEGER;
+
+PROCEDURE FlushOutput(): INTEGER;
+
+PROCEDURE SFlushOutput(StreamNumber: CARDINAL): INTEGER;
+
+PROCEDURE EndOfFile(StreamNumber: CARDINAL): INTEGER;
+
+PROCEDURE SetTabs(TabString: ARRAY OF CHAR): INTEGER;
+
+PROCEDURE GetTabs(VAR TabString: ARRAY OF CHAR;
+                  VAR TabStringLength: CARDINAL): INTEGER;
+
+(* ========================================================================= *)
+
+(* ---- New in 1.4 ---- *)
+
+PROCEDURE FullDeviceType (VAR Capabilities : IOCapabilities; Name : ARRAY OF CHAR) : INTEGER;
+
+PROCEDURE FullStreamType (VAR Capabilities : IOCapabilities; StreamNumber : CARDINAL) : INTEGER;
+
+PROCEDURE StreamType (VAR Capabilities : IOCapabilities; StreamNumber : CARDINAL) : INTEGER;
+
+(* ---- For the rest of Panos ---- *)
+
+(* Starts IO and the device drivers. The heap must be ready. If there is no room, Panos stops. *)
+PROCEDURE Initialise;
+
+(* A program is about to run. *)
+PROCEDURE PushEnvironment () : INTEGER;
+
+(* A program has ended. Its streams are closed, and its devices are removed. *)
+PROCEDURE PopEnvironment;
+
+(* Panos is about to end. *)
+PROCEDURE RemoveAllDevices;
+
+(* Finds a device, and the one before it in the list. *)
+PROCEDURE FindDevice (name : ARRAY OF CHAR; VAR before, found : DevicePtr) : BOOLEAN;
+
+END IO.

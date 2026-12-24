@@ -1,0 +1,54 @@
+DEFINITION MODULE GlobalString;
+(* Environment Variable Management. *)
+
+EXPORT QUALIFIED GetGlobalString, SetGlobalString, GetGlobalStringName, DeleteGlobalString,
+    XGetGlobalString, XSetGlobalString, XGetGlobalStringName, XDeleteGlobalString, Initialise;
+
+PROCEDURE SetGlobalString (EnvName, EnvValue: ARRAY OF CHAR): INTEGER;
+
+(* Set the value of the named variable
+   Return =0, Done
+          =1, Done and variable already existed and has been redefined.
+          <0  Error.
+*)
+
+PROCEDURE GetGlobalString (VAR EnvValue: ARRAY OF CHAR;
+                           VAR EnvValueLength: CARDINAL;
+                           EnvName : ARRAY OF CHAR): INTEGER;
+
+(* Return the value of the named environment variable *)
+
+PROCEDURE GetGlobalStringName (VAR Name: ARRAY OF CHAR;
+                               VAR NameLength: CARDINAL;
+                                   index: CARDINAL): INTEGER;
+
+(* Return the name of the index'th environment variable or
+   error if index outside the range 0..numberentries-1.
+   Thus to process all of them try:
+          i := 0;
+          WHILE GetEnvVarName(b1,i) >= 0 DO
+             processvar(b1);
+             INC (i)
+          END;
+   The ordering of the names is arbitrary and subject to change
+   after calls of SetEnvVar.
+*)
+PROCEDURE DeleteGlobalString (Name: ARRAY OF CHAR): INTEGER;
+
+PROCEDURE XSetGlobalString (EnvName, EnvValue: ARRAY OF CHAR);
+
+PROCEDURE XGetGlobalString (VAR EnvValue: ARRAY OF CHAR;
+                            EnvName : ARRAY OF CHAR): CARDINAL;
+
+PROCEDURE XGetGlobalStringName (VAR Name: ARRAY OF CHAR;
+                                VAR NameLength: CARDINAL;
+                                   index: CARDINAL);
+
+PROCEDURE XDeleteGlobalString (Name: ARRAY OF CHAR);
+
+(* ---- For the rest of Panos ---- *)
+
+(* Makes an empty store with room for Size bytes. *)
+PROCEDURE Initialise (Size : CARDINAL);
+
+END GlobalString.

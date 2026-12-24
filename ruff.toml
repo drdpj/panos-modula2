@@ -1,0 +1,5 @@
+# The layout of the Python scripts. lint.sh applies it.
+line-length = 100
+[format]
+quote-style = "preserve"
+line-ending = "lf"

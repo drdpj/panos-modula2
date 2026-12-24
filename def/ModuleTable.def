@@ -1,0 +1,33 @@
+DEFINITION MODULE ModuleTable;
+
+(* Where the table of modules is. This is module 15 of Panos 1.40, which was written in assembler. *)
+
+FROM SYSTEM IMPORT ADDRESS;
+
+EXPORT QUALIFIED Module, ModulePointer, ImageBounds, BoundsPointer, Bounds;
+
+TYPE
+    (* An entry in the table of modules, which the 32016's MOD register points to. *)
+    Module = RECORD
+        StaticBase : ADDRESS;
+        LinkBase : ADDRESS;
+        ProgramBase : ADDRESS;
+        Reserved : ADDRESS;
+    END;
+    ModulePointer = POINTER TO Module;
+
+    (* What the assembler part of Panos knows about memory. *)
+    ImageBounds = RECORD
+        FirstModule : CARDINAL; (* the table's own start *)
+        FirstUserModule : CARDINAL; (* where those of programs begin *)
+        StoreBase : ADDRESS;
+        StoreEnd : ADDRESS;
+        HandlerSize : CARDINAL;
+        GlobalStringSize : CARDINAL;
+    END;
+    BoundsPointer = POINTER TO ImageBounds;
+
+(* Acorn: 031B0 *)
+PROCEDURE Bounds () : BoundsPointer;
+
+END ModuleTable.

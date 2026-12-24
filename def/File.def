@@ -1,0 +1,216 @@
+DEFINITION MODULE File;
+
+(* This is module 21 of Panos 1.40. *)
+(* Filing system mangling. *)
+
+FROM TimeAndDate IMPORT TimeStamp;
+FROM Error IMPORT FileFacilityErrors;
+FROM SYSTEM IMPORT ADDRESS, WORD;
+
+EXPORT QUALIFIED OSFileArray, DirHandle, EndName, InfoRec, ProcessProc, UserProc, GetDateStamp,
+    SetDateStamp, Touch, DeleteFile, RenameFile, LoadFile, SaveFile, PhysicalFileName,
+    SetWorkingDirectory, GetWorkingDirectory, PhysicalDirRead, GetFileInformation,
+    SetFileInformation, CreateFile, CreateDirectory, InitDirRead, GetDirEntry, EndDirRead, Expand,
+    IsWild, Logon, Logoff, PhysicalDirReadWithInfo, StoreFileAddress, ExpandWithInfo, FileReplace,
+    InfoProc, AllLikeDFS, PanosNames, FileError, FileErrorAbout, CheckPath, ExpandForPanos;
+
+TYPE
+   OSFileArray                  = ARRAY [ 0..3 ] OF CARDINAL;
+
+PROCEDURE GetDateStamp(VAR DateStamp: TimeStamp;
+                       filename: ARRAY OF CHAR): INTEGER;
+
+PROCEDURE SetDateStamp(filename: ARRAY OF CHAR;
+                       DateStamp: TimeStamp): INTEGER;
+
+PROCEDURE Touch(filename: ARRAY OF CHAR): INTEGER;
+
+PROCEDURE DeleteFile(filename: ARRAY OF CHAR): INTEGER;
+
+PROCEDURE RenameFile(OldName: ARRAY OF CHAR;
+                     NewName: ARRAY OF CHAR): INTEGER;
+
+PROCEDURE LoadFile(FileName: ARRAY OF CHAR;
+                   Blength: CARDINAL; Buffer: ADDRESS): INTEGER;
+
+PROCEDURE SaveFile(FileName: ARRAY OF CHAR;
+                   Blength: CARDINAL; Buffer: ADDRESS ): INTEGER;
+
+PROCEDURE PhysicalFileName(VAR FilingSystem    : ARRAY OF CHAR;
+                           VAR Length1         : CARDINAL;
+                           VAR PhysicalFileName: ARRAY OF CHAR;
+                           VAR Length2         : CARDINAL;
+                           filename: ARRAY OF CHAR): INTEGER;
+
+PROCEDURE SetWorkingDirectory(Path: ARRAY OF CHAR): INTEGER;
+
+PROCEDURE GetWorkingDirectory(VAR Path: ARRAY OF CHAR;
+                              VAR Length: CARDINAL): INTEGER;
+
+PROCEDURE GetFileInformation(VAR Catalogue: OSFileArray;
+                             VAR DateStamp: TimeStamp;
+                             filename: ARRAY OF CHAR): INTEGER;
+
+PROCEDURE SetFileInformation(filename: ARRAY OF CHAR;
+                             Catalogue: OSFileArray;
+                             DateStamp: TimeStamp): INTEGER;
+
+PROCEDURE CreateFile(Name: ARRAY OF CHAR; Size: CARDINAL): INTEGER;
+
+PROCEDURE CreateDirectory(Name: ARRAY OF CHAR): INTEGER;
+
+(* ---------------------------------------- *)
+TYPE
+   UserProc = PROCEDURE( ARRAY OF CHAR, ADDRESS) : INTEGER;
+
+PROCEDURE PhysicalDirRead(DirName: ARRAY OF CHAR;
+                          processproc: UserProc;
+                          Argument: WORD): INTEGER;
+(* ---------------------------------------- *)
+TYPE
+   DirHandle;
+
+TYPE
+   EndName = ARRAY [ 0..40 ] OF CHAR;
+
+   InfoRec = RECORD
+                dir     : BOOLEAN;
+                params  : OSFileArray;
+                stamp   : TimeStamp
+             END;
+
+(* ------------------------------------------------------------ *)
+
+PROCEDURE InitDirRead(VAR handle   : DirHandle;
+                        dirName    : ARRAY OF CHAR;
+                        readInfo   : BOOLEAN;
+                        targetIsDir: BOOLEAN;
+                        target     : ARRAY OF CHAR  ): INTEGER;
+
+(* Reads content of a PANOS directory, returning a handle to use to request
+these names. If readInfo is FALSE, then only the name & length fields of
+returned infoRec's are valid (and a slight gain in speed is achieved).
+Returns < 0 error (= error), >= 0 success (= number of entries available).
+
+If targetIsDir, then entries matching extension templates (other than the
+'identity' template '-') are ignored, resulting in a gain of speed.
+
+If target is non-null and has a non-wild extension part, then (as an optimization)
+only the directory into which that extension maps will be read.
+
+*)
+(* ------------------------------------------------------------ *)
+
+PROCEDURE GetDirEntry(  VAR filename: ARRAY OF CHAR;
+                        VAR nameLength: CARDINAL;
+                        VAR infoRec     : InfoRec;
+                        index    : CARDINAL;
+                        handle   : DirHandle): INTEGER;
+
+(* ------------------------------------------------------------ *)
+
+PROCEDURE EndDirRead(handle: DirHandle): INTEGER;
+
+(* ------------------------------------------------------------ *)
+
+TYPE InfoProc = PROCEDURE (ARRAY OF CHAR, VAR InfoRec, WORD) : INTEGER; (* new in 1.4 *)
+
+TYPE ProcessProc = PROCEDURE (ARRAY OF CHAR, WORD): INTEGER;
+
+PROCEDURE Expand (wildName      : ARRAY OF CHAR;
+                  processProc   : ProcessProc;
+                  processArg    : WORD;
+                  targetIsDir   : BOOLEAN       ): INTEGER;
+
+(*
+
+Action:
+=======
+
+For each match against WildName, ProcessAllNamesMatching makes a call:
+
+PProc (Instance, PArg),
+
+where Instance is an instantiation of WildName.
+
+If any PProc call returns an error result (i.e. < 0), then expand aborts with
+that as its result.
+
+WildName is a wild PANOS pathname, with following wild specifiers:
+
+?    Matches any single character
+*    Matches any zero or more characters, within a name
+...  Matches any zero or more names (i.e. a section of a pathname)
+
+Return:
+=======
+
+Result >= 0 Success (= number of PProc calls made)
+       <  0 Error (= error)
+
+Examples:
+=========
+
+Expand ("*-mod", PProc, PArg) --> PProc ("Fred-mod", PArg)
+                                  PProc ("Jim-mod", PArg)
+                                  ...
+
+Expand ("ADFS:&&.c??t", PProc, PArg) --> PProc ("ADFS:coot", PArg)
+                                         PProc ("ADFS:A.B.coat", PArg)
+                                         ...
+
+Limitations:
+============
+
+i.  Filing system & drive prefixes (if any) cannot be wild
+ii. At most one "&&" specifier in a pathname
+
+*)
+(* ---------------------------------------- *)
+PROCEDURE IsWild(filename: ARRAY OF CHAR): BOOLEAN;
+
+(* ------------------------------------------------------------ *)
+
+(* ------------------------------------------------------------ *)
+
+(* ------------------------------------------------------------ *)
+
+(* ------------------------------------------------------------ *)
+
+(* ---- New in 1.4 ---- *)
+
+PROCEDURE Logon (Device : ARRAY OF CHAR; User : ARRAY OF CHAR) : INTEGER;
+
+PROCEDURE Logoff (Device : ARRAY OF CHAR; User : ARRAY OF CHAR) : INTEGER;
+
+PROCEDURE PhysicalDirReadWithInfo (dirname : ARRAY OF CHAR; processproc : InfoProc;
+                                   userarg : WORD) : INTEGER;
+
+PROCEDURE StoreFileAddress (VAR Address : ADDRESS; VAR Length : CARDINAL;
+                            filename : ARRAY OF CHAR) : INTEGER;
+
+PROCEDURE ExpandWithInfo (template : ARRAY OF CHAR; processproc : InfoProc; userarg : WORD;
+                          WithoutExtensions : BOOLEAN) : INTEGER;
+
+PROCEDURE FileReplace (VAR Result : ARRAY OF CHAR; VAR ResultLength : CARDINAL; Old : ARRAY OF CHAR;
+                       Name : ARRAY OF CHAR; New : ARRAY OF CHAR) : INTEGER;
+
+(* ---- For the rest of Panos ---- *)
+
+VAR
+    AllLikeDFS : BOOLEAN; (* Nothing sets this, so only "DFS:" is taken for the DFS. *)
+    PanosNames : BOOLEAN; (* If this is not set, any name is good, and extensions have no directories. *)
+
+PROCEDURE FileError (error : CARDINAL) : INTEGER;
+
+PROCEDURE FileErrorAbout (error : FileFacilityErrors; info : ARRAY OF CHAR) : INTEGER;
+
+(* Checks that a string could be the name of a file, without its device. In a logical name, no part
+   can begin with '_', as the disc keeps extensions in such directories. An empty name is good.
+   If there are spaces at the end, they are cut off. *)
+PROCEDURE CheckPath (VAR path : ARRAY OF CHAR; logical : BOOLEAN) : INTEGER;
+
+PROCEDURE ExpandForPanos (name : ARRAY OF CHAR; visitor : InfoProc; argument : WORD;
+                          withoutExtensions : BOOLEAN) : INTEGER;
+
+END File.

@@ -1,0 +1,19 @@
+DEFINITION MODULE Exceptions;
+
+(* What the compiler and the library call when a program goes wrong. This is Panos's own version of the
+   library module of that name. *)
+
+EXPORT QUALIFIED RAISE, RAISEC, StdException;
+
+TYPE
+    (* The compiler uses these numbers when it checks an index or a CASE. *)
+    StdException = (ArrayIndexOutOfRange, CaseIndexOutOfRange, ReturnMissing, AssignmentOutOfRange,
+                    HaltFault);
+
+(* Writes the name of an exception, and stops the program. *)
+PROCEDURE RAISE (ex : ARRAY OF CHAR);
+
+(* The same for one of the standard exceptions. *)
+PROCEDURE RAISEC (code : StdException);
+
+END Exceptions.

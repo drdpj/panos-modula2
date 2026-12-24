@@ -1,0 +1,10 @@
+DEFINITION MODULE PanosVersion;
+
+(* The version of Panos. The names are ours. *)
+
+EXPORT QUALIFIED Version;
+
+VAR
+    Version : ARRAY [0..15] OF CHAR;
+
+END PanosVersion.

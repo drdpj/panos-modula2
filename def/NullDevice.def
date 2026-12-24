@@ -1,0 +1,13 @@
+DEFINITION MODULE NullDevice;
+
+(* The device null:. This is module 46 of Panos 1.40. *)
+
+FROM IO IMPORT DeviceOperation, DevInterfaceP, StreamBlockPtr, StreamOperation;
+FROM SYSTEM IMPORT WORD;
+
+EXPORT QUALIFIED NullDriver;
+
+(* Acorn: 146E4 *)
+PROCEDURE NullDriver (operation : DeviceOperation; name, data : ARRAY OF CHAR; interface : DevInterfaceP) : INTEGER;
+
+END NullDevice.

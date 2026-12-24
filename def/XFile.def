@@ -1,0 +1,93 @@
+DEFINITION MODULE XFile;
+
+(* The procedures of File that signal their errors. Programs know them as part of File. *)
+
+FROM SYSTEM IMPORT ADDRESS, WORD;
+FROM TimeAndDate IMPORT TimeStamp;
+FROM File IMPORT DirHandle, InfoRec, InfoProc, OSFileArray, ProcessProc, UserProc;
+
+EXPORT QUALIFIED XGetDateStamp, XSetDateStamp, XTouch, XDeleteFile, XRenameFile, XLoadFile,
+    XSaveFile, XSetWorkingDirectory, XGetWorkingDirectory, XSetFileInformation, XCreateFile,
+    XCreateDirectory, XPhysicalDirRead, XInitDirRead, XEndDirRead, XExpand, XLogon, XLogoff,
+    XPhysicalDirReadWithInfo, XStoreFileAddress, XExpandWithInfo, XFileReplace,
+    XPhysicalFileName, XGetFileInformation, XGetDirEntry;
+
+PROCEDURE XGetDateStamp(VAR DateStamp: TimeStamp; filename: ARRAY OF CHAR);
+
+PROCEDURE XSetDateStamp(filename: ARRAY OF CHAR;
+                        DateStamp: TimeStamp);
+
+PROCEDURE XTouch(filename: ARRAY OF CHAR);
+
+PROCEDURE XDeleteFile(filename: ARRAY OF CHAR);
+
+PROCEDURE XRenameFile(OldName: ARRAY OF CHAR;
+                      NewName: ARRAY OF CHAR);
+
+PROCEDURE XLoadFile(FileName: ARRAY OF CHAR;
+                    Blength: CARDINAL; Buffer: ADDRESS);
+
+PROCEDURE XSaveFile(FileName: ARRAY OF CHAR;
+                    Blength: CARDINAL; Buffer: ADDRESS );
+
+PROCEDURE XSetWorkingDirectory(Path: ARRAY OF CHAR);
+
+PROCEDURE XGetWorkingDirectory(VAR Path: ARRAY OF CHAR): CARDINAL;
+
+PROCEDURE XSetFileInformation(filename: ARRAY OF CHAR;
+                              Catalogue: OSFileArray;
+                              DateStamp: TimeStamp): CARDINAL;
+
+PROCEDURE XCreateFile(Name: ARRAY OF CHAR; Size: CARDINAL);
+
+PROCEDURE XCreateDirectory(Name: ARRAY OF CHAR);
+
+PROCEDURE XPhysicalDirRead(DirName: ARRAY OF CHAR;
+                           processproc: UserProc;
+                           Argument: WORD): CARDINAL;
+
+PROCEDURE XInitDirRead(VAR handle      : DirHandle;
+                           dirName     : ARRAY OF CHAR;
+                           readInfo    : BOOLEAN;
+                           targetIsDir : BOOLEAN;
+                           target      : ARRAY OF CHAR ): CARDINAL;
+
+PROCEDURE XEndDirRead(handle: DirHandle);
+
+PROCEDURE XExpand (wildName      : ARRAY OF CHAR;
+                   processProc   : ProcessProc;
+                   processArg    : WORD;
+                   targetIsDir   : BOOLEAN       ): CARDINAL;
+
+PROCEDURE XPhysicalFileName(VAR FilingSystem    : ARRAY OF CHAR;
+                            VAR PhysicalFileName: ARRAY OF CHAR;
+                            VAR Length2         : CARDINAL;
+                            filename: ARRAY OF CHAR): CARDINAL;
+
+PROCEDURE XGetFileInformation(VAR Catalogue: OSFileArray;
+                              VAR DateStamp: TimeStamp;
+                              filename: ARRAY OF CHAR): CARDINAL;
+
+PROCEDURE XGetDirEntry( VAR filename: ARRAY OF CHAR;
+                        VAR infoRec: InfoRec;
+                        index      : CARDINAL;
+                        handle     : DirHandle): CARDINAL;
+
+(* ---- New in 1.4 ---- *)
+
+PROCEDURE XLogon (Device : ARRAY OF CHAR; User : ARRAY OF CHAR);
+
+PROCEDURE XLogoff (Device : ARRAY OF CHAR; User : ARRAY OF CHAR);
+
+PROCEDURE XPhysicalDirReadWithInfo (dirname : ARRAY OF CHAR; processproc : InfoProc;
+                                    userarg : WORD) : CARDINAL;
+
+PROCEDURE XStoreFileAddress (VAR Length : CARDINAL; filename : ARRAY OF CHAR) : ADDRESS;
+
+PROCEDURE XExpandWithInfo (template : ARRAY OF CHAR; processproc : InfoProc; userarg : WORD;
+                           WithoutExtensions : BOOLEAN) : CARDINAL;
+
+PROCEDURE XFileReplace (VAR Result : ARRAY OF CHAR; Old : ARRAY OF CHAR; Name : ARRAY OF CHAR;
+                        New : ARRAY OF CHAR) : CARDINAL;
+
+END XFile.

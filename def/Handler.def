@@ -1,0 +1,159 @@
+DEFINITION MODULE Handler;
+(* Exception and Event Handling. This is module 32 of Panos 1.40. *)
+
+FROM SYSTEM IMPORT ADDRESS, WORD;
+
+EXPORT QUALIFIED EscapeSeen, EscapeError, BufferEmpty, BufferFull, KeyboardInt, ADCComplete,
+    VSync, TimerInt, Escape, Other, NoUserSuppliedHandler, Register, RegisterSet, PSRBit,
+    PSRContents, LinkTableEntry, ModuleRecord, PointerToModuleRecord, UsersEnvironment,
+    UsersEnvironmentPTR, ConditionHandlerType, UserEventHandler, ExceptionType, TypeCode, Signal,
+    CallHandler, DeclareEventHandler, RemoveEventHandler, EventStatus, SetEventStatus,
+    DeclareConditionHandler, XDeclareEventHandler, XRemoveEventHandler, XEventStatus,
+    XSetEventStatus, XDeclareConditionHandler, ControlEventVariable, XControlEventVariable,
+    Abandon, Signalled, EventWaiting, EventHappened, ServeEvents, Initialise, PushEnvironment,
+    PopEnvironment;
+
+CONST  BufferEmpty =   0;
+       BufferFull  =   1;
+       KeyboardInt =   2;
+       ADCComplete =   3;
+       VSync       =   4;
+       TimerInt    =   5;
+       Escape      =   6;
+       Other       = 255;
+
+TYPE
+   Register     = (pc,sp1,fp,upsr,mod,
+                   r0,r1,r2,r3,r4,r5,r6,r7,
+                   f0,f1,f2,f3,f4,f5,f6,f7);
+   RegisterSet  = SET OF Register;
+   PSRBit       = (c,t,l,b3,b4,f,z,n,u,s,p,i);
+   PSRContents  = SET OF PSRBit;
+   TypeCode     = (Init,Stop,Except,ExceptPassedOn,
+                   Diagnose,DiagnosePassedOn,DescribeFrame,
+                   DescribeModuleData,Unwind,
+                   OtherRequest); (* new in 1.4, for any other number. The name is ours *)
+
+   Huge = [0..+1000000]; (* In Acorn's library it begins at -1000000. The code of 1.4 needs this. *)
+
+   LinkTableEntry = WORD;
+
+   ExceptionType = (NVI,NMI,ABT,FPU,ILL,SVC,DVZ,FLG,BPT,TRC,UND);
+
+   PointerToModuleRecord = POINTER TO ModuleRecord;
+   ModuleRecord =
+      RECORD
+         StaticBase    : ADDRESS;
+         LinkTableBase : POINTER TO ARRAY Huge OF LinkTableEntry;
+         ProgramBase   : ADDRESS;
+         Reserved      : WORD;
+      END;
+
+   UsersEnvironment =
+      RECORD
+         Validity   : RegisterSet;
+         PC         : ADDRESS;
+         SP1        : ADDRESS;
+         FP         : ADDRESS;
+         UserPSR    : PSRContents;
+         Mod        : PointerToModuleRecord;
+         Register   : ARRAY [0..7] OF WORD;
+         FPRegister : ARRAY [0..7] OF WORD;
+         FSR        : WORD; (* new in 1.4. Its name is ours *)
+      END;
+   UsersEnvironmentPTR = POINTER TO UsersEnvironment;
+
+TYPE  ConditionHandlerType = PROCEDURE(TypeCode,
+                                   INTEGER,
+                                   VAR UsersEnvironment,
+                                   VAR UsersEnvironment):INTEGER;
+
+TYPE UserEventHandler = PROCEDURE( INTEGER,INTEGER,INTEGER,
+                               INTEGER,VAR UsersEnvironment);
+
+CONST  NoUserSuppliedHandler = 0;
+
+VAR EscapeSeen  : BOOLEAN; (* The names of these are ours *)
+    EscapeError : INTEGER;
+
+PROCEDURE Signal(Cause:INTEGER;Buffer:ADDRESS);
+
+(* In the names that programs link to, XSignal and XCallHandler are these two as well. *)
+PROCEDURE CallHandler(          Type:TypeCode;
+                           Parameter:INTEGER;
+                      VAR CurrentEnv:UsersEnvironment;
+                      VAR  ExceptEnv:UsersEnvironment):INTEGER;
+
+PROCEDURE DeclareEventHandler (NewHandler : UserEventHandler;
+                                Event:CARDINAL;
+                                Action:CARDINAL;
+                                Handle:CARDINAL):INTEGER;
+
+PROCEDURE RemoveEventHandler (Handler : UserEventHandler;
+                                Event:CARDINAL;
+                                Handle:CARDINAL):INTEGER;
+
+PROCEDURE EventStatus(Event:CARDINAL):INTEGER;
+
+(* Acorn's library has BOOLEAN for Enable. In 1.4 it can also be 2, for an event that is signalled as an
+   error. *)
+PROCEDURE SetEventStatus( Event:CARDINAL;
+                         Enable:CARDINAL):INTEGER;
+
+PROCEDURE DeclareConditionHandler(ConditionHandler : ConditionHandlerType)
+                                 :INTEGER;
+
+PROCEDURE XDeclareEventHandler (NewHandler : UserEventHandler;
+                                Event:CARDINAL;
+                                Action:CARDINAL;
+                                Handle:CARDINAL);
+
+PROCEDURE XRemoveEventHandler (Handler : UserEventHandler;
+                                Event:CARDINAL;
+                                Handle:CARDINAL);
+
+PROCEDURE XEventStatus(Event:CARDINAL):INTEGER;
+
+PROCEDURE XSetEventStatus( Event:CARDINAL;
+                         Enable:CARDINAL):INTEGER;
+
+PROCEDURE XDeclareConditionHandler(ConditionHandler : ConditionHandlerType);
+
+(* ---- New in 1.4 ---- *)
+
+PROCEDURE ControlEventVariable (Event : CARDINAL; Action : CARDINAL; Variable : ADDRESS;
+                                Value : CARDINAL) : INTEGER;
+
+PROCEDURE XControlEventVariable (Event : CARDINAL; Action : CARDINAL; Variable : ADDRESS;
+                                 Value : CARDINAL) : CARDINAL;
+
+(* ---- For the rest of Panos ---- *)
+
+(* Ends the program with an error. If a signalled event is waiting, that is the error instead. This
+   doesn't return. *)
+PROCEDURE Abandon (Result : INTEGER);
+
+(* Deals with an error that a program has signalled, or one of the processor's. It returns only if
+   the program is to go on. *)
+PROCEDURE Signalled (error : INTEGER; cause : UsersEnvironmentPTR);
+
+(* Where the variable is that says so. *)
+PROCEDURE EventWaiting () : ADDRESS;
+
+(* An event has happened. This is called in an interrupt. "event" is its number inside Panos.
+   Returns whether ServeEvents should be called for it too. *)
+PROCEDURE EventHappened (event : CARDINAL) : BOOLEAN;
+
+(* Deals with the events that have happened, and then waits for more. This doesn't return. One that
+   is signalled as an error ends the program. *)
+PROCEDURE ServeEvents (interrupted : UsersEnvironmentPTR);
+
+PROCEDURE Initialise (size : CARDINAL);
+
+(* A program is about to run. *)
+PROCEDURE PushEnvironment () : INTEGER;
+
+(* A program has ended. *)
+PROCEDURE PopEnvironment;
+
+END Handler.

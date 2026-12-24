@@ -1,0 +1,22 @@
+DEFINITION MODULE Printer;
+
+(* The BBC Micro's printer. This is module 43 of Panos 1.40. *)
+
+FROM IO IMPORT DeviceOperation, DevInterfaceP, StreamBlockPtr, StreamOperation;
+FROM SYSTEM IMPORT WORD;
+
+EXPORT QUALIFIED PrinterDriver, Initialise, PushEnvironment, PopEnvironment;
+
+(* Acorn: 13BFF *)
+PROCEDURE PrinterDriver (operation : DeviceOperation; name, data : ARRAY OF CHAR; interface : DevInterfaceP) : INTEGER;
+
+(* Acorn: 13FE4 *)
+PROCEDURE Initialise;
+
+(* Acorn: 13FF7 *)
+PROCEDURE PushEnvironment;
+
+(* Acorn: 14003 *)
+PROCEDURE PopEnvironment;
+
+END Printer.

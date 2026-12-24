@@ -1,0 +1,43 @@
+(*
+    Title:      SystemTypes - Definitions
+    LastEdit:   "Mon Sep 17 14:25:29 1984"
+    Author:     Mick Jordan
+                Acorn Research Centre
+*)
+
+DEFINITION MODULE SystemTypes;
+FROM SYSTEM IMPORT WORD, MAXCARD;
+
+EXPORT QUALIFIED
+    LongINTEGER, LongCARDINAL, LongWORD,
+    Short, ShortINTEGER, ShortCARDINAL,
+    Byte, ByteCARDINAL, ByteINTEGER,
+    String,
+    Comparison, NumberBase;
+
+TYPE 
+    LongINTEGER = INTEGER;
+    LongCARDINAL = CARDINAL;
+    LongWORD = WORD;
+
+    ShortINTEGER = [-32768 .. 32767];
+    ShortCARDINAL = [0 .. 65535];
+    Short = ShortCARDINAL;
+
+    ByteCARDINAL = [0 .. 255];
+    Byte = ByteCARDINAL;
+    ByteINTEGER = [-128 .. 127];
+
+    String = POINTER TO ARRAY [0 .. (MAXCARD DIV 4) - 1] OF CHAR;
+    (*  largest possible string *)
+
+    Comparison = (EQ, NE, LT, GT, LE, GE);
+    (*  generic enumerated type which can be used by all
+        modules which need simple comparisons. (e.g strings)
+    *)
+    NumberBase = [2 .. 37];                     
+    (*  all the possible number bases which can be represented by 
+        the characaters 0-9, A-Z 
+    *)
+
+END SystemTypes .

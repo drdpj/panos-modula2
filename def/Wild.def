@@ -1,0 +1,20 @@
+DEFINITION MODULE Wild;
+
+EXPORT QUALIFIED Match, XMatch, Replace, XReplace;
+
+PROCEDURE Match (VAR match : BOOLEAN;
+                     wild  : ARRAY OF CHAR;
+                     name  : ARRAY OF CHAR): INTEGER;
+
+PROCEDURE XMatch (wild : ARRAY OF CHAR;
+                  name : ARRAY OF CHAR): BOOLEAN;
+
+(* ---- New in 1.4 ---- *)
+
+PROCEDURE Replace (VAR Result : ARRAY OF CHAR; VAR ResultLength : CARDINAL; Old : ARRAY OF CHAR;
+                   Name : ARRAY OF CHAR; New : ARRAY OF CHAR) : INTEGER;
+
+PROCEDURE XReplace (VAR Result : ARRAY OF CHAR; Old : ARRAY OF CHAR; Name : ARRAY OF CHAR;
+                    New : ARRAY OF CHAR) : CARDINAL;
+
+END Wild.

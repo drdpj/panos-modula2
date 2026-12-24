@@ -1,0 +1,72 @@
+DEFINITION MODULE Debug ;
+
+FROM SYSTEM IMPORT ADDRESS , WORD ;
+
+EXPORT QUALIFIED PROCWORD ,
+                 RawWrch , Wrch , Writeln ,
+                 WriteS , WriteChar , WritePointer , WriteSTRING ,
+                 WriteBase , WriteHex , WriteDec ,
+                 WriteH , WriteI , WriteC , WriteB ,
+                 SerialWrch , WriteText , WriteQuoted , UseWrch ;
+TYPE
+   PROCWORD                = PROCEDURE( WORD ) ;
+
+PROCEDURE RawWrch( Ch : WORD ) ;
+(* Write the char using SVC TKwrch *)
+
+PROCEDURE Wrch( Ch : WORD ) ;
+(* Write the char using current Wrch procedure ( Default is RawWrch ) *)
+
+PROCEDURE Writeln ;
+(* Write the newline using current Wrch procedure *)
+
+PROCEDURE SerialWrch( Ch : WORD ) ;
+(* Write the character to the serial port *)
+
+PROCEDURE WriteText( A : ARRAY OF CHAR ; Interpret : BOOLEAN ) ;
+(* Writes a string, as WriteS does or as it is *)
+
+PROCEDURE WriteQuoted( A : ARRAY OF CHAR ) ;
+(* Writes a string in quotes, as it is *)
+
+PROCEDURE WriteS( A : ARRAY OF CHAR ) ;
+(* Writes a string interpreting *N, *S, *T, *P, *Xxx, *'=", *"=' *)
+
+PROCEDURE WriteChar( Ch : WORD ) ;
+(* Writes the Char as 'ch' if printable, else as [xx] *)
+
+PROCEDURE WritePointer( P : ADDRESS ) ;
+(* Writes pointer as WriteHex( P , 8 ) or "NIL" *)
+
+PROCEDURE WriteSTRING( S : ADDRESS ) ;
+(* Writes S as unquoted "NIL" or S^ as quoted "string" *)
+
+PROCEDURE WriteBase( W     : WORD ;
+                     Base  : CARDINAL ;
+                     Width : INTEGER ;
+                     Ch    : CHAR ) ;
+(* Writes W as a number in given base, minimum width, leading Ch's *)
+
+PROCEDURE WriteHex( W : WORD ; Width : INTEGER ) ;
+(* is WriteBase( W , 16 , Width , ' ' ) ; *)
+
+PROCEDURE WriteDec( W : WORD ; Width : INTEGER ) ;
+(* Writes W as decimal number, minimum Width, leading spaces *)
+
+PROCEDURE WriteH( W : WORD ) ;
+(* is WriteBase( W , 16 , 0 , ' ' ) ; *)
+
+PROCEDURE WriteI( W : WORD ) ;
+(* is WriteDec( W , 0 ) ; *)
+
+PROCEDURE WriteC( W : WORD ) ;
+(* Writes W as decimal unsigned number, minimum Width, leading spaces *)
+
+PROCEDURE WriteB( W : WORD ) ;
+(* Writes W as "True " or "False" or "?????" depending on BOOLEAN value *)
+
+
+PROCEDURE UseWrch( Proc : PROCWORD ) ;
+(* Use given procedure as Wrch primitive rather than Debug.RawWrch *)
+
+END Debug.

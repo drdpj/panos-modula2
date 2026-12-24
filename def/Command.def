@@ -1,0 +1,30 @@
+DEFINITION MODULE Command;
+
+(* This is module 39 of Panos 1.40. *)
+(* Command Line Interpreter. *)
+
+FROM SYSTEM IMPORT ADDRESS;
+
+EXPORT QUALIFIED InterpretString , XInterpretString ,
+                 InterpretCommands , XInterpretCommands,
+    Start,
+    ObeyCommands;
+
+PROCEDURE InterpretString( Line : ARRAY OF CHAR ) : INTEGER;
+
+PROCEDURE InterpretCommands() : INTEGER;
+
+PROCEDURE XInterpretString( Line : ARRAY OF CHAR );
+
+PROCEDURE XInterpretCommands();
+
+(* ---- For the rest of Panos ---- *)
+
+(* Obeys commands until Panos is to end. The name is ours. Acorn: 1308A *)
+PROCEDURE Start;
+
+(* Obeys a command file. The name is ours. Acorn: 11B3A *)
+PROCEDURE ObeyCommands (VAR Result : INTEGER; information : ADDRESS;
+                        FileName, ProcedureName, ProgramName, ArgumentString : ARRAY OF CHAR) : INTEGER;
+
+END Command.

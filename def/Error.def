@@ -1,0 +1,276 @@
+DEFINITION MODULE Error ;
+(* Central Definition of all PANOS errors. *)
+
+EXPORT QUALIFIED Facility, ErrorCode, NoRoomForResult, GetErrorMessage, SetErrorInformation,
+    GetErrorInformation, XGetErrorMessage, XGetErrorInformation, ArgumentFacilityErrors,
+    ConvertFacilityErrors, WildFacilityErrors, EnvFacilityErrors, StoreFacilityErrors,
+    TimeFacilityErrors, ControlFacilityErrors, FileFacilityErrors, LoaderFacilityErrors,
+    IOFacilityErrors, ErrorFacilityErrors, EventFacilityErrors, ExceptionFacilityErrors,
+    ClearErrorInformationCache, LoadTexts, BBCErrorAbout, BBCError;
+
+TYPE Facility =
+      (
+        NS32000Facility,
+        StrToIntFacility,
+        HeapFacility,
+        IOFacility,
+        LoaderFacility,
+        RandomFacility,
+        TimeFacility,
+        ExceptionFacility,
+        EventFacility,
+        EnvFacility,
+        ControlFacility,
+        KernelFacility,
+        BBCFacility,
+        ArgumentKeyFacility,
+        ArgumentUserFacility,
+        FileFacility,
+        reservedFacility,
+        CliFacility,
+        ErrorFacility,
+        WildFacility,
+        UserFacility,
+        TheLargestFacility
+      );
+
+TYPE ErrorFacilityErrors   =
+ (
+        NotAnErrorCode,
+        NoInformation
+ );
+
+TYPE ArgumentFacilityErrors   =
+ (
+        BadInformation,
+        TypeMismatch,
+        IndexGreaterThanNumberOfArguments,
+        BadIndexParameter,
+        KeywordNotKnown,
+        MissingKeywordDelimiter,
+        MissingKeywordName,
+        WordTooLarge,
+        MissingSlashOption,
+        ConflictingTypeSpecification,
+        BadNumberInQuantity,
+        TooLargeAQuantity,
+        CannotHaveQuantityZero,
+        StateCanOnlyHaveQuantityOne,
+        LiteralCanOnlyHaveQuantityOne,
+        DuplicatedOptions,
+        MissingCloseSquareBracket,
+        MissingCharacterAfterEscape,
+        TooManyDefaults,
+        MissingTrailingQuote,
+        NoDefaultsWithStateKeywords,
+        NoDefaultsWithLiteralKeywords,
+        NoDefaultsWithExactQuantity,
+        TooManyArguments,
+        CannotAttachArgumentToKeyword,
+        MissingArgumentAfterKeyword,
+        MissingArgumentForSlashAlways,
+        TooFewArguments,
+        TooFewArgumentsForExactQuantity,
+        BadIntegerArgument,
+        BadCardinalArgument,
+        MissingKeywordAfterDash,
+        HelpWantedButBadArguments,
+        IdentifyWantedButBadArguments,
+        SubstitutionOfNameNotPossible,
+        MissingSubstitutionBracket,
+        StringResultBufferTooSmall,
+        MinusSubstituteOnlyWithExistant,
+        AbbreviationIsAmbiguous,
+        BooleanCanOnlyHaveQuantityOne,
+        RestCanOnlyHaveQuantityOne,
+        NoDefaultsWithRestKeywords,
+        MatchNotFound,
+        NoMatchesFound,
+        SpareArgumentFacilityError
+ ) ;
+
+TYPE WildFacilityErrors =
+ (
+        TooManyStarFields,
+        InconsistentStarFields,
+        NoMatch,
+        BufferNotBigEnough
+ );
+
+TYPE IOFacilityErrors = 
+ (
+        NoSavedEnvironment,
+        NoStreamSelected,
+        BadStreamNumber,
+        BadDeviceName,
+        BadDeviceData,
+        IllegalOperation,
+        NotEnoughStreams,
+        BadOpenType,
+        FSNotFound,
+        EndFile,
+        PrinterNotAvailable,
+        NoDefaultFS,
+        NoWorkspace,
+        InvalidFS,
+        NotImplemented,
+        ImplementationFail,
+        NoBufferSpace,
+        PrinterInUse,
+        TabStringTooBig,
+        DeviceRemoved,
+        DuplicateDevice,
+        DeviceNotAdded, (* new in 1.4, as is the next. The names are ours *)
+        BadAlias,
+        EscapePressed
+ );
+
+TYPE  LoaderFacilityErrors =
+ (
+        InvalidImage,
+        ModuleNotFound,
+        CodeSymbolNotFound,
+        DataSymbolNotFound
+ );
+
+TYPE  ConvertFacilityErrors =
+ (
+        BadBase,
+        BadNumberString,
+        NumberNotInBase,
+        Overflow,
+        BadBooleanString
+ );
+
+TYPE EnvFacilityErrors =
+ (
+        BufferTooSmall,
+        EnvVarNotFound,
+        CantSetReservedString,
+        NoRoom,
+        CantDeleteReservedString
+ );
+
+TYPE  StoreFacilityErrors =
+ (
+        EnvironmentOverflow,
+        TooManyPopEnvironments,
+        TagOverflow,
+        BadHeapTag,
+        StackAndHeapOverlap,
+        NotEnoughFreeStore,
+        RequestForZeroLengthBlock,
+        PointerDoesNotPointAtAllocatedBlock,
+        BadAddressForSplittingBlock,
+        FailedToAllocateModuleSpace,
+        OperationNotAvailableForModuleTableBlock,
+        NoSpaceForPushEnvironment
+ );
+
+TYPE TimeFacilityErrors =
+ (
+        TimeNotSet,
+        InvalidBinaryTime,
+        BadTimeString
+ );
+
+TYPE FileFacilityErrors =
+ (
+        FileNotDateStamped,
+        BadFS,
+        DirectoryFound,
+        FileNotFound,
+        CantRenameAcrossFilingSystems,
+        BadDirectoryInfoHandle,
+        NotEnoughWorkSpace,
+        BadDirectoryIndex,
+        BadFSName,
+        DirectoryNotFound,
+        BadDateStamp,
+        EmbeddedSpecialCharacter,
+        NullName,
+        RenameAcrossDrives,
+        FileAlreadyExists,
+        TooManyWildPaths,
+        BadTemplate,
+        NoWildMatch,
+        FileTooLargeForBuffer,
+        (* These are new in 1.4. Their names are ours, after the messages. *)
+        BadFileName, DirectoryAlreadyExists, NotADirectory, FileIsOpen, TooManyFilesOpen,
+        FileIsLocked, FileIsReadProtected, FileIsWriteProtected, NoSuchFile,
+        DirectoryNotEmpty, NotAFile, NameContainsMinus, IllegalFilingOperation,
+        RenameOfRoot, RenameIntoItself, NotLoggedOn, BadNetworkID, NetworkError,
+        RenameOfCurrentPath, DeleteOfCurrentPath, FileNotContiguous, RenameAsDirectory,
+        NullPathComponent
+ );
+
+TYPE ControlFacilityErrors =
+ (
+        NoCurrentCommands,
+        UnableToSetNewCommandPath,
+        NotFound,
+        NoCLIPath,
+        Escape,
+        InvalidResultCode,
+        InvalidStopCode
+ );
+
+TYPE EventFacilityErrors =
+ (
+        IllegalEvent,
+        IllegalAction
+ );
+
+TYPE ExceptionFacilityErrors =
+ (
+        NoHandlerInstalled
+ );
+
+PROCEDURE ErrorCode (facility : Facility; code : CARDINAL; info : ARRAY OF CHAR) : INTEGER;
+
+(* The error of a facility whose caller gave too little room for a result. *)
+PROCEDURE NoRoomForResult (facility : Facility) : INTEGER;
+
+PROCEDURE GetErrorMessage(VAR DetectFacility: ARRAY OF CHAR;
+                          VAR Length1       : CARDINAL;
+                          VAR InterFacility : ARRAY OF CHAR;
+                          VAR Length2       : CARDINAL;
+                          VAR Message       : ARRAY OF CHAR;
+                          VAR Length3       : CARDINAL;
+                          ErrorCode         : INTEGER) : INTEGER;
+
+PROCEDURE SetErrorInformation (Error: INTEGER;
+                               Info : ARRAY OF CHAR) : INTEGER;
+(* Set additional information for the error *)
+
+PROCEDURE GetErrorInformation (VAR Info      : ARRAY OF CHAR;
+                               VAR InfoLength: CARDINAL;
+                                       Error : INTEGER) : INTEGER;
+(* Return additional information for the error *)
+
+PROCEDURE XGetErrorInformation (VAR Info : ARRAY OF CHAR; Error : INTEGER) : CARDINAL;
+
+PROCEDURE XGetErrorMessage(VAR DetectFacility: ARRAY OF CHAR;
+                           VAR InterFacility : ARRAY OF CHAR;
+                           VAR Length2       : CARDINAL;
+                           VAR Message       : ARRAY OF CHAR;
+                           VAR Length3       : CARDINAL;
+                           ErrorCode         : INTEGER) : CARDINAL;
+
+(* ---- New in 1.4 ---- *)
+
+PROCEDURE ClearErrorInformationCache;
+
+(* ---- For the rest of Panos ---- *)
+
+(* Loads the texts, from the current directory or else from the root of the disc. If there are
+   none, Panos stops. The name is ours. *)
+PROCEDURE LoadTexts;
+
+(* Makes an error from the number of one of the BBC Micro's. The name is ours. *)
+PROCEDURE BBCErrorAbout (number : CARDINAL; info : ARRAY OF CHAR) : INTEGER;
+
+(* The name is ours. 0.12 called it BBCError. *)
+PROCEDURE BBCError (number : CARDINAL) : INTEGER;
+
+END Error.

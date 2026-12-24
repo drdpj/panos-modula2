@@ -1,0 +1,132 @@
+DEFINITION MODULE TimeAndDate;
+(*
+        Title:          Time and Date routines.
+        Author:         D.R.Lamkin.
+*)
+
+(*
+   These routine support two different string formats for the time:
+      Textual:   "16 May 84 20:54:19"
+      Standard:  "1985-02-17 09:57:15.21"
+*)
+
+EXPORT QUALIFIED TimeStamp, BinaryTime, SetBinaryTime, BinaryTimeOfStandardTime,
+    BinaryTimeOfTextualTime, StandardTimeOfBinaryTime, TextualTimeOfBinaryTime, Time,
+    StandardTime, Date, TimeAndDate, XBinaryTime, XSetBinaryTime, XBinaryTimeOfStandardTime,
+    XBinaryTimeOfTextualTime, XStandardTimeOfBinaryTime, XTextualTimeOfBinaryTime, XTime,
+    XStandardTime, XDate, XTimeAndDate, ValidTimeStamp, IsSet, BinaryTimeOfParts;
+
+TYPE TimeStamp = RECORD
+                    LS: CARDINAL;
+                    MS: CARDINAL;
+                 END;
+
+PROCEDURE BinaryTime (VAR ts: TimeStamp): INTEGER;
+
+(*
+   Return the binary time in the supplied timestamp record
+*)
+
+PROCEDURE SetBinaryTime (ts: TimeStamp): INTEGER;
+
+(*
+   Set the system time from the timestamp
+*)
+
+PROCEDURE BinaryTimeOfStandardTime (VAR ts: TimeStamp;
+                                    stime: ARRAY OF CHAR): INTEGER;
+
+(*
+   Convert the given standard time into a timestamp.
+*)
+
+PROCEDURE BinaryTimeOfTextualTime (VAR ts: TimeStamp;
+                                   ttime: ARRAY OF CHAR): INTEGER;
+
+(*
+   Convert the given textual time into a timestamp.
+*)
+
+PROCEDURE StandardTimeOfBinaryTime (VAR stime      : ARRAY OF CHAR;
+                                    VAR stimelength: CARDINAL;
+                                    ts             : TimeStamp): INTEGER;
+
+(*
+   Convert the given timestamp into a standard time string
+*)
+
+PROCEDURE TextualTimeOfBinaryTime (VAR stime      : ARRAY OF CHAR;
+                                   VAR stimelength: CARDINAL;
+                                   ts             : TimeStamp): INTEGER;
+
+(*
+   Convert the given timestamp into a textual time string
+*)
+
+PROCEDURE Time (VAR thetime: ARRAY OF CHAR;
+                VAR length : CARDINAL): INTEGER;
+
+(*
+   Return the time portion of the textual format of the current time
+*)
+
+PROCEDURE StandardTime (VAR thetime: ARRAY OF CHAR;
+                        VAR length : CARDINAL): INTEGER;
+
+(*
+   Return the current time in standard time format
+*)
+
+PROCEDURE Date (VAR thedate: ARRAY OF CHAR;
+                VAR length : CARDINAL): INTEGER;
+
+(*
+   Returns the date portion of current time in textual format
+*)
+
+PROCEDURE TimeAndDate (VAR thetimeanddate: ARRAY OF CHAR;
+                       VAR length        : CARDINAL): INTEGER;
+
+(*
+   Returns current time and date in textual format
+*)
+
+(* ========================================================================= *)
+
+PROCEDURE XBinaryTime (VAR ts: TimeStamp);
+
+PROCEDURE XSetBinaryTime (ts: TimeStamp);
+
+PROCEDURE XBinaryTimeOfStandardTime (VAR ts: TimeStamp;
+                                     stime: ARRAY OF CHAR);
+
+PROCEDURE XBinaryTimeOfTextualTime (VAR ts: TimeStamp;
+                                    ttime: ARRAY OF CHAR);
+
+PROCEDURE XStandardTimeOfBinaryTime (VAR stime: ARRAY OF CHAR;
+                                     ts        : TimeStamp): CARDINAL;
+
+PROCEDURE XTextualTimeOfBinaryTime (VAR stime: ARRAY OF CHAR;
+                                    ts        : TimeStamp): CARDINAL;
+
+PROCEDURE XTime (VAR thetime: ARRAY OF CHAR): CARDINAL;
+
+PROCEDURE XStandardTime (VAR thetime: ARRAY OF CHAR): CARDINAL;
+
+PROCEDURE XDate (VAR thedate: ARRAY OF CHAR): CARDINAL;
+
+PROCEDURE XTimeAndDate (VAR thetimeanddate: ARRAY OF CHAR): CARDINAL;
+
+(* ---- For the rest of Panos ---- *)
+
+PROCEDURE ValidTimeStamp (ts : TimeStamp) : BOOLEAN;
+
+(* Has the clock been set? The name is ours. *)
+PROCEDURE IsSet () : BOOLEAN;
+
+(* Makes a time stamp from the parts of a time. The year is from 1900, or has two digits: see
+   Time_FullYear. The name is ours. *)
+PROCEDURE BinaryTimeOfParts (VAR ts : TimeStamp;
+                             year, month, day, hour, minute, second, hundredth : CARDINAL) : INTEGER;
+
+END TimeAndDate.

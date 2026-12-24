@@ -1,0 +1,104 @@
+# Panos 1.40 in Modula-2
+
+*Work in progress.* A reconstruction of the source of Acorn's Panos 1.40. Acorn's own Modula-2 compiler, running inside Panos, turns it back into Acorn's code.
+
+It is a replica. **Nothing is repaired**: Acorn's faults are kept, and are marked `FAULT:` at the place where they are.
+
+## How far it is
+
+[STATUS.md](STATUS.md) lists the modules. `python tools/compare.py` says it for each procedure. One is "the same" when all its bytes are, and everything that it calls or uses is the same too.
+
+Not done yet:
+
+- **The assembler modules** have only definitions here, so Panos can't be linked yet.
+- **Many local variables have no real name yet**, and are called after their register or place, such as `r7` or `v12`. Most of these are in the larger modules.
+- **Where a procedure isn't the same**, it is nearly always the size of a branch, or which of the scratch registers R0 to R3 is used. In `File`, from `GetDirEntry` to the end, Acorn's compiler no longer remembered what was in those, and ours does. The compiler is a likely reason (see below).
+
+This is work in progress, and any of it may change.
+
+## What is known
+
+- **The compiler** is the one that Acorn released in October 1985 (`m2c`, "Modula-2 compiler 181 1.01/21"). It gives most of 1.4's code byte for byte, but Acorn seems to have had a later one.
+- **Switches:** `$D-,$R-,$T-` (no debug tables and no checks), except in `Sort` and `ErrorOutput`, which have the check of array indexes, and `Dump`, which has all the checks.
+- **Some of Acorn's own source of 1.4 has survived.** `Strings`, `SystemTypes`, `CharCodes`, `Slist` and `Sort` are from the compiler's library, on disc 7 of the Modula-2 set. `Debug` is from the library of the Editor. They needed few changes, or none.
+- **The definition modules** of the public procedures are from Acorn's Panos interface library of 1985, disc 6. What 1.4 added is at the end of each.
+- **Panos 0.12** (1984) is the ancestor of the rest. Its names are used where a procedure is still the same one.
+- **Seven modules were never Modula-2** but assembler (module 5, which is one procedure, may be another: the compiler gives other code for it): 15 `ModuleTable`, 17 `Fields`, 18 `Sets`, 29 `TrapHandler`, 30 `Blocks`, 52 and 56 (`SYSTEM`). Module 1 is made by the linker. They have a definition here, with Acorn's addresses, but no source yet.
+
+## The folders
+
+| Folder | Has |
+|---|---|
+| `def/`, `mod/` | The definition and implementation modules |
+| `tools/` | Python programs that compile, compare, and draft source from Acorn's code |
+
+The comment above each procedure ends with its address in Acorn's program, such as `Acorn: 10684`. A bug report can give that, the module, the procedure and the line.
+
+## Compiling and comparing
+
+```sh
+python tools/m2.py Convert            # compiles it. With no name, compiles everything
+python tools/compare.py -v Convert    # shows what differs
+```
+
+These need things that aren't here, and variables that say where they are:
+
+| Variable | What |
+|---|---|
+| `PANDATA` | Acorn's `PanData`, the file that Panos 1.40 is in |
+| `M2_DISC` | An image of a hard disc that has Panos and the compiler |
+| `ACORNDW` | [AcornDiskWrangler](https://github.com/drdpj/AcornDiskWrangler), which puts files on it |
+| `BEEBIUM_CONSOLE`, `BEEBIUM_ROMS`, `BEEBIUM_SERVER` | [Beebium](https://github.com/rob-smallshire/beebium), which runs Acorn's Panos. Its Python client has to be installed too |
+| `RUN_TOOL` | For quick tries: the program that runs a command in [Panos in C](https://github.com/drdpj/panos) |
+
+To build it all inside Panos, put it on a copy of the hard disc:
+
+```sh
+cp panos.dat disc.dat && python tools/make_disc.py disc.dat
+```
+
+Then type `.obey adfs::0.$.P14.Build` at Panos's prompt. `Build-cmd` is that command file.
+
+The compiler fails with "Assertion failed" on `File` and `GlobalString` if it has compiled some others before, in our Panos. So those come first.
+
+**What counts is Acorn's own Panos**, in Beebium: `tools/m2.py` compiles there, one freshly started machine for each module. With `M2_QUICK=1` it uses our Panos, which is much faster and has given the same object files.
+
+- **Memory.** A BBC Micro's 32016 has 1 MB at most, and `File` and `HostFiles` need about 1.2. The Cambridge Workstation had 4. Beebium has no such setting yet ([rob-smallshire/beebium#385](https://github.com/rob-smallshire/beebium/issues/385)), so `BEEBIUM_SERVER` names a copy of it that has been changed.
+- **The compiler is older than Panos 1.4.** It is of October 1985, and Panos 1.4 of February 1986. Panos shows that Acorn had a later one by then, so `tools/newer_compiler.py` makes a copy with three changes. All the modules that were identical before still are.
+  - *Labels*: room for 2000 and not 1000. Without this, `HostFiles` stops with "Label table overflow".
+  - *Links*: if a procedure passes on a `VAR` parameter of the procedure outside it to one beside it, the old one leaves out the static link. The new one gives the instruction that Panos 1.4 has.
+  - *Registers*: an index could be worked out in the register that has the address of its array. `DecodeArg.AddValue` is right only with this, and is then the same as Acorn's.
+- So where our code still differs from Acorn's only in the size of a branch, or in a scratch register, the later compiler may be the reason.
+
+A directory on an ADFS disc has room for 47 files. So the library modules are in a directory of their own, which the compiler finds through `m2$Path`.
+
+## Writing a module
+
+1. `python tools/skeleton.py 36 Convert` writes the headings and comments, from the definition module and our C.
+2. Give the procedures their right parameters, and declare the module's types and variables.
+3. `python tools/draft.py Convert` writes the bodies. A local variable without a name is called after its register or place, such as `r7` or `v12`.
+4. `python tools/imports.py Convert` writes the import lists, and `tools/definition.py` the definition of a private module.
+5. Compile and compare. `tools/search.py` tries other orders for the local variables.
+6. `tools/rename.py` gives the variables names.
+
+## What the code shows about the source
+
+These are habits of the compiler. Knowing them is most of the work:
+
+- **Registers** R4 to R7 go to the variables that are used most. The order of declaration decides between equals. `ADR (x [0])` counts for more than `ADR (x)`.
+- **What is in R0 to R3 is forgotten at the `END` of an `IF`, but not inside its `ELSE`.** So the code shows whether what follows a `RETURN` was in an `ELSE`.
+- **`a >= b` compares b with a**, unless one of them has to be worked out first.
+- **A type transfer makes a copy** in another register.
+- **Words that one procedure uses for itself stay in the frames of all that come after it.** Such as those for the limit of a `FOR`, or for part of a long expression.
+- A value `ARRAY OF CHAR` or record is only copied if the procedure changes it, or passes it to a `VAR` parameter.
+- A string that is in the data once, but used twice, was a `CONST`.
+- A branch that can't reach far enough goes by way of another, which is put between two instructions.
+- **`INCL` and `EXCL` change the set in memory.** `s := s + {x}` goes through a register.
+- **`ELSE IF` and `ELSIF` give branches of different sizes**, and so do type transfers that give no code. The compiler chooses a size before it knows the distance.
+- **`x + 0` gives an instruction** (`ADDQD 0`), so a constant of 0 can be seen in the code.
+- **`ORD (constant of an enumeration)` is put in a register first.** A plain number isn't.
+- **`s >= {...}` for a set gives a branch that looks at the wrong flags.** `Handler.Continue` has that fault of the compiler.
+
+## Whose it is
+
+[NOTICE.md](NOTICE.md) says what is Acorn's here and what is ours. The other project, [Panos in C](https://github.com/drdpj/panos), is what the names come from where Acorn's own aren't known.

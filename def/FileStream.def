@@ -1,0 +1,43 @@
+DEFINITION MODULE FileStream;
+
+(* Streams on files that the BBC Micro keeps, and the calls of its filing systems. The names are
+   ours. *)
+
+FROM SYSTEM IMPORT ADDRESS, WORD;
+FROM IO IMPORT FileHandle, StreamBlockPtr, StreamOperation;
+
+EXPORT QUALIFIED TransferBlock, PathRelation, CallCLI, CloseFile, FileArguments, Transfer,
+    RemoveCarets, ComparePaths, MoveSectors, HostStream, Initialise;
+
+TYPE
+    TransferBlock = ARRAY [0..2] OF CARDINAL; (* an address, a length, and a place in the file *)
+    PathRelation = (Same, Inside, Elsewhere);
+
+(* Gives a command to the BBC Micro's command line. *)
+PROCEDURE CallCLI (command : ARRAY OF CHAR) : INTEGER;
+
+PROCEDURE CloseFile (file : FileHandle) : INTEGER;
+
+(* Gets or sets a number that belongs to a file, as OSARGS does. *)
+PROCEDURE FileArguments (VAR value : CARDINAL; command : CARDINAL; file : FileHandle) : INTEGER;
+
+(* Reads or writes bytes of a file, or reads names, as OSGBPB does. *)
+PROCEDURE Transfer (command : CARDINAL; file : FileHandle; VAR block : TransferBlock) : INTEGER;
+
+(* Takes each '^' out of a path, with the part before it. *)
+PROCEDURE RemoveCarets (VAR path : ARRAY OF CHAR);
+
+(* Is the second path the same as the first, or inside it? Sets depth to how many names they have
+   in common, and returns the place in them where they begin to differ. *)
+PROCEDURE ComparePaths (outer, inner : ARRAY OF CHAR; VAR relation : PathRelation;
+                        VAR depth : CARDINAL) : CARDINAL;
+
+(* Reads or writes sectors of a floppy disc of the DFS. *)
+PROCEDURE MoveSectors (write : BOOLEAN; drive, sector, count : CARDINAL; address : ADDRESS) : INTEGER;
+
+(* Does what a stream on a file is asked to do. *)
+PROCEDURE HostStream (stream : StreamBlockPtr; operation : StreamOperation; argument : WORD) : INTEGER;
+
+PROCEDURE Initialise;
+
+END FileStream.

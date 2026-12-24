@@ -1,0 +1,15 @@
+DEFINITION MODULE ModuleCheck;
+
+(* Whether numbers that are found on the stack can be modules. *)
+
+FROM ModuleTable IMPORT ModulePointer;
+
+EXPORT QUALIFIED IsAddress, IsModule;
+
+(* Can this be an address? *)
+PROCEDURE IsAddress (address : CARDINAL) : BOOLEAN;
+
+(* Can this be the address of an entry in the table of modules? *)
+PROCEDURE IsModule (module : ModulePointer) : BOOLEAN;
+
+END ModuleCheck.

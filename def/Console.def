@@ -1,0 +1,22 @@
+DEFINITION MODULE Console;
+
+(* The keyboard and the screen. This is module 47 of Panos 1.40. *)
+
+FROM IO IMPORT DeviceOperation, DevInterfaceP, StreamBlockPtr, StreamOperation;
+FROM SYSTEM IMPORT WORD;
+
+EXPORT QUALIFIED ConsoleDriver, Initialise, PushEnvironment, PopEnvironment;
+
+(* Acorn: 147EC *)
+PROCEDURE ConsoleDriver (operation : DeviceOperation; name, data : ARRAY OF CHAR; interface : DevInterfaceP) : INTEGER;
+
+(* Acorn: 14A7A *)
+PROCEDURE Initialise;
+
+(* Acorn: 14A95 *)
+PROCEDURE PushEnvironment;
+
+(* Acorn: 14A9E *)
+PROCEDURE PopEnvironment;
+
+END Console.

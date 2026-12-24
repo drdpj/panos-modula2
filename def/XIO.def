@@ -1,0 +1,95 @@
+DEFINITION MODULE XIO;
+
+(* The procedures of IO that signal their errors. Programs know them as part of IO. *)
+
+FROM SYSTEM IMPORT ADDRESS;
+FROM IO IMPORT DevProc, IOCapabilities;
+
+EXPORT QUALIFIED XAddDevice, XRemoveDevice, XDeviceType, XFindInput, XFindOutput, XFindUpdate,
+    XCloseStream, XSelectInput, XSelectOutput, XSelectUpdate, XSetControlStream, XSetErrorStream,
+    XInputStream, XOutputStream, XControlStream, XErrorStream, XWriteByte, XReadByte,
+    XCurrentByte, XBlockRead, XBlockWrite, XSWriteByte, XSReadByte, XSCurrentByte, XSBlockRead,
+    XSBlockWrite, XGetFileOffset, XSetFileOffset, XBytesOutstanding, XFlushOutput, XSFlushOutput,
+    XEndOfFile, XSetTabs, XGetTabs, XFullDeviceType, XStreamType, XFullStreamType;
+
+PROCEDURE XAddDevice(DName  : ARRAY OF CHAR;
+                     DeviceProc : DevProc);
+
+PROCEDURE XRemoveDevice(DName  : ARRAY OF CHAR);
+
+PROCEDURE XDeviceType(VAR Capabilities: IOCapabilities;
+                        Name: ARRAY OF CHAR);
+
+PROCEDURE XFindInput(Destination: ARRAY OF CHAR): CARDINAL;
+
+PROCEDURE XFindOutput(Destination: ARRAY OF CHAR): CARDINAL;
+
+PROCEDURE XFindUpdate(Destination: ARRAY OF CHAR): CARDINAL;
+
+PROCEDURE XCloseStream(StreamNumber: CARDINAL);
+
+PROCEDURE XSelectInput(StreamNumber: CARDINAL);
+
+PROCEDURE XSelectOutput(StreamNumber: CARDINAL);
+
+PROCEDURE XSelectUpdate(StreamNumber: CARDINAL);
+
+PROCEDURE XSetControlStream(StreamNumber: CARDINAL);
+
+PROCEDURE XSetErrorStream(StreamNumber: CARDINAL);
+
+PROCEDURE XInputStream(): CARDINAL;
+
+PROCEDURE XOutputStream(): CARDINAL;
+
+PROCEDURE XControlStream(): CARDINAL;
+
+PROCEDURE XErrorStream(): CARDINAL;
+
+PROCEDURE XWriteByte(TheByte: CARDINAL);
+
+PROCEDURE XReadByte(): CARDINAL;
+
+PROCEDURE XCurrentByte(): CARDINAL;
+
+PROCEDURE XBlockRead(BockLength: CARDINAL; BufferAddress: ADDRESS): CARDINAL;
+
+PROCEDURE XBlockWrite(BlockLength: CARDINAL; BufferAddress: ADDRESS);
+
+PROCEDURE XSWriteByte(StreamNumber: CARDINAL; TheByte: CARDINAL);
+
+PROCEDURE XSReadByte(StreamNumber: CARDINAL): CARDINAL;
+
+PROCEDURE XSCurrentByte(StreamNumber: CARDINAL): CARDINAL;
+
+PROCEDURE XSBlockRead(StreamNumber: CARDINAL; BlockLength: CARDINAL;
+                        BufferAddress: ADDRESS): CARDINAL;
+
+PROCEDURE XSBlockWrite(StreamNumber: CARDINAL; BlockLength: CARDINAL;
+                        BufferAddress: ADDRESS);
+
+PROCEDURE XGetFileOffset(StreamNumber: CARDINAL): CARDINAL;
+
+PROCEDURE XSetFileOffset(StreamNumber: CARDINAL; Offset: CARDINAL);
+
+PROCEDURE XBytesOutstanding(StreamNumber: CARDINAL): CARDINAL;
+
+PROCEDURE XFlushOutput();
+
+PROCEDURE XSFlushOutput(StreamNumber: CARDINAL);
+
+PROCEDURE XEndOfFile(StreamNumber: CARDINAL): BOOLEAN;
+
+PROCEDURE XSetTabs(TabString: ARRAY OF CHAR);
+
+PROCEDURE XGetTabs(VAR TabString: ARRAY OF CHAR): CARDINAL;
+
+(* ---- New in 1.4 ---- *)
+
+PROCEDURE XFullDeviceType (VAR Capabilities : IOCapabilities; Name : ARRAY OF CHAR);
+
+PROCEDURE XStreamType (VAR Capabilities : IOCapabilities; StreamNumber : CARDINAL);
+
+PROCEDURE XFullStreamType (VAR Capabilities : IOCapabilities; StreamNumber : CARDINAL);
+
+END XIO.

@@ -1,0 +1,34 @@
+DEFINITION MODULE BBC;
+
+FROM SYSTEM IMPORT ADDRESS;
+FROM File IMPORT OSFileArray;
+
+EXPORT QUALIFIED OSByte , OSWord , OSFile ,
+                 XOSByte , XOSWord , XOSFile;
+
+PROCEDURE OSByte( VAR ResultX : CARDINAL;
+                  VAR ResultY : CARDINAL;
+                  VAR Cbit : BOOLEAN;
+                      Command : CARDINAL;
+                      ParamX : CARDINAL;
+                      ParamY : CARDINAL ) : INTEGER;
+
+PROCEDURE OSWord( Command : CARDINAL ; ParamBlock : ADDRESS ) : INTEGER;
+
+PROCEDURE OSFile( Command : CARDINAL;
+                  FileName : ARRAY OF CHAR;
+                  VAR ParamBlockArray : OSFileArray ) : INTEGER;
+
+PROCEDURE XOSByte( VAR ResultY : CARDINAL;
+                   VAR Cbit : BOOLEAN;
+                       Command : CARDINAL;
+                       ParamX : CARDINAL;
+                       ParamY : CARDINAL ) : CARDINAL;
+
+PROCEDURE XOSWord( Command : CARDINAL ; ParamBlock : ADDRESS );
+
+PROCEDURE XOSFile( Command : CARDINAL;
+                   FileName : ARRAY OF CHAR;
+                   VAR ParamBlockArray : OSFileArray );
+
+END BBC.

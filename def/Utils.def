@@ -1,0 +1,41 @@
+DEFINITION MODULE Utils;
+
+(* Small jobs on lines of text. *)
+
+EXPORT QUALIFIED FourChars, ExtractElement, Capitalize, EqualIgnoringCase, SplitAtChar,
+    BeginsWith, HasExtension, AddExtension;
+
+TYPE
+    FourChars = ARRAY [0..3] OF CHAR;
+
+(* Gets the next element of Buffer, starting at Index, and leaves Index where it ends. There are
+   spaces, tabs or commas between them. If one is too long, gets only its start. Returns FALSE at
+   the end. *)
+PROCEDURE ExtractElement (Buffer : ARRAY OF CHAR; VAR Index : CARDINAL;
+                          VAR Element : ARRAY OF CHAR) : BOOLEAN;
+
+(* Changes small letters to capitals. *)
+PROCEDURE Capitalize (VAR Buffer : ARRAY OF CHAR);
+
+(* The name is ours. *)
+PROCEDURE EqualIgnoringCase (a, b : ARRAY OF CHAR) : BOOLEAN;
+
+(* Splits Item at the first Ch. If there is none, all of it goes to Right if LeftOptional, or else
+   to Left. *)
+PROCEDURE SplitAtChar (Ch : CHAR; LeftOptional : BOOLEAN; Item : ARRAY OF CHAR;
+                       VAR Left, Right : ARRAY OF CHAR);
+
+(* Does Item begin with the text Beginning? Capitals and small letters are the same. The name is
+   ours. *)
+PROCEDURE BeginsWith (Beginning, Item : ARRAY OF CHAR) : BOOLEAN;
+
+(* Does the name of a file end with an extension, such as "-cmd"? If so, gets the
+   extension with its "-". The name in front of that needs at least one character. The name of this
+   procedure is ours. *)
+PROCEDURE HasExtension (Name : ARRAY OF CHAR; VAR Extension : FourChars) : BOOLEAN;
+
+(* Copies the name of a file, and adds an extension if it has none. The name of this procedure is
+   ours. *)
+PROCEDURE AddExtension (Name, Extension : ARRAY OF CHAR; VAR Result : ARRAY OF CHAR);
+
+END Utils.

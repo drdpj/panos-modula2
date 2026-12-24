@@ -1,0 +1,34 @@
+DEFINITION MODULE HostFiles;
+
+(* Files that are kept by the BBC Micro. This is module 24 of Panos 1.40. *)
+
+FROM IO IMPORT FileHandle, DeviceOperation, DevInterfaceP, StreamBlockPtr, StreamOperation;
+FROM SYSTEM IMPORT WORD;
+FROM File IMPORT OSFileArray;
+
+EXPORT QUALIFIED PANOSFile, HostDriver, NameOfFilingSystem,
+    Initialise,
+    UseFilingSystem, UseOneDrive;
+
+(* Acorn: 07CFD *)
+PROCEDURE PANOSFile (Command : CARDINAL; filename : ARRAY OF CHAR; VAR ParamBlockArray : OSFileArray) : INTEGER;
+
+(* Acorn: 08D5B *)
+PROCEDURE HostDriver (operation : DeviceOperation; name, data : ARRAY OF CHAR; interface : DevInterfaceP) : INTEGER;
+
+(* Acorn: 07699 *)
+PROCEDURE NameOfFilingSystem (number : CARDINAL; VAR name : ARRAY OF CHAR) : INTEGER;
+
+(* ---- For the rest of Panos ---- *)
+
+(* The name is ours. Acorn: 0A666 *)
+PROCEDURE Initialise;
+
+(* Makes the filing system that has a file the current one. The name is ours. Acorn: 07A94 *)
+PROCEDURE UseFilingSystem (file : FileHandle);
+
+(* With one drive, the other side of a disc (drives 1, 3 and 5) is not used. The name is ours.
+   Acorn: 08B1B *)
+PROCEDURE UseOneDrive (one : BOOLEAN);
+
+END HostFiles.

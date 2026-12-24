@@ -1,0 +1,22 @@
+DEFINITION MODULE Sets;
+
+(* Sets of more than 32 elements. This is module 18 of Panos 1.40, which was written in assembler, after
+   the module of this name in the library of Acorn's Editor. *)
+
+FROM SYSTEM IMPORT WORD;
+
+EXPORT QUALIFIED Initialise, In, Excl, Incl;
+
+(* Makes a set full or empty. Acorn: 03334 *)
+PROCEDURE Initialise (VAR Set : ARRAY OF BITSET; Full : BOOLEAN);
+
+(* Acorn: 03354 *)
+PROCEDURE Incl (VAR Set : ARRAY OF BITSET; Element : WORD);
+
+(* Acorn: 03376 *)
+PROCEDURE Excl (VAR Set : ARRAY OF BITSET; Element : WORD);
+
+(* Acorn: 03398 *)
+PROCEDURE In (Element : WORD; Set : ARRAY OF BITSET) : BOOLEAN;
+
+END Sets.

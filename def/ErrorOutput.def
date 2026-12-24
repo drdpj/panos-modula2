@@ -1,0 +1,22 @@
+DEFINITION MODULE ErrorOutput;
+
+(* Writing to the error stream, for reports of errors. *)
+
+EXPORT QUALIFIED Start, Char, Text, Hex, Number, Line;
+
+(* Finds the stream. Returns FALSE if there is none, and then nothing should be written. *)
+PROCEDURE Start () : BOOLEAN;
+
+PROCEDURE Char (c : CHAR);
+
+PROCEDURE Text (text : ARRAY OF CHAR);
+
+(* Writes a number in hexadecimal. If "digits" is 0, writes as many as it needs. *)
+PROCEDURE Hex (number : CARDINAL; digits : CARDINAL);
+
+(* The same, as Panos writes hexadecimal numbers: "16_1F". *)
+PROCEDURE Number (number : CARDINAL; digits : CARDINAL);
+
+PROCEDURE Line;
+
+END ErrorOutput.

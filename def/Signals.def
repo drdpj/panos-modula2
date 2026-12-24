@@ -1,0 +1,7 @@
+DEFINITION MODULE Signals;
+
+EXPORT QUALIFIED SystemSignal;
+
+PROCEDURE SystemSignal (Error : INTEGER; NumberOfDoubles : CARDINAL);
+
+END Signals.

@@ -1,0 +1,54 @@
+DEFINITION MODULE IOSupport;
+
+(* What the devices share: their errors, names, aliases and tab stops. *)
+
+FROM Error IMPORT IOFacilityErrors;
+FROM IO IMPORT DevicePtr, StreamBlockPtr;
+
+EXPORT QUALIFIED Initialise, PushEnvironment, PopEnvironment, IOErrorAbout, IOError, OSByte,
+    IsTab, SetTabStops, GetTabStops, SplitName, NewBuffer, DisposeBuffer, AddAllDevices,
+    DefaultDevice;
+
+VAR DefaultDevice : DevicePtr; (* for names that have no device *)
+
+(* Starts the drivers. *)
+PROCEDURE Initialise;
+
+(* A program is about to run. What was typed for the last one is lost. *)
+PROCEDURE PushEnvironment;
+
+(* A program has ended. *)
+PROCEDURE PopEnvironment;
+
+PROCEDURE IOErrorAbout (error : IOFacilityErrors; info : ARRAY OF CHAR) : INTEGER;
+
+PROCEDURE IOError (error : IOFacilityErrors) : INTEGER;
+
+PROCEDURE OSByte (command, x : CARDINAL);
+
+(* Is there a tab stop at a column? Every column past the last is one, so that a tab always ends. *)
+PROCEDURE IsTab (column : CARDINAL) : BOOLEAN;
+
+(* Sets the tab stops: there is one wherever the string has a "*". *)
+PROCEDURE SetTabStops (TabString : ARRAY OF CHAR) : INTEGER;
+
+(* Gets the tab stops, as a string with a "*" at each. *)
+PROCEDURE GetTabStops (VAR TabString : ARRAY OF CHAR) : INTEGER;
+
+(* Takes the name of a file apart, into its device and its path there. *)
+PROCEDURE SplitName (name : ARRAY OF CHAR; VAR entry : DevicePtr; VAR device, path : ARRAY OF CHAR;
+                     indirect : BOOLEAN; VAR isStream : BOOLEAN; check : BOOLEAN;
+                     wild : BOOLEAN) : INTEGER;
+
+(* Returns false if there is no room for it. *)
+PROCEDURE NewBuffer (stream : StreamBlockPtr; size : CARDINAL) : BOOLEAN;
+
+PROCEDURE DisposeBuffer (stream : StreamBlockPtr);
+
+(* Adds the devices that every program has. If one can't be added, it is left out. The original
+   also adds those for files here, and makes the filing system that the BBC Micro is using the
+   default device. Here disc/filing_device.c does that, serial_device.c adds the printer and the
+   serial port, and store_device.c adds the store. *)
+PROCEDURE AddAllDevices;
+
+END IOSupport.

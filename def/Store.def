@@ -1,0 +1,108 @@
+DEFINITION MODULE Store;
+(* Heap Storage Allocator. This is module 11 of Panos 1.40. *)
+
+FROM SYSTEM IMPORT ADDRESS, WORD;
+
+EXPORT QUALIFIED HeapTag, HeapInformation, ReservedTag, CurrentHeapEnd, Allocate, Deallocate,
+    DeallocateGroup, SetStoreTag, DeallocateTop, DeallocateBottom, GetStoreInformation,
+    AllocateWithTag, SetHeapEnd, ResetHeapEnd, GetNewTag, ReturnTag, PushEnvironment,
+    PopEnvironment, ForEachBlock, GetNewSystemTag, ReturnSystemTag, DescribeUsedChain,
+    SystemAllocateModule, BlockAction, SystemAllocate, SystemAllocateHere, SystemAllocateWithTag,
+    SystemDeallocate, SystemDeallocateTop, SystemDeallocateBottom, Initialise;
+
+TYPE HeapTag = CARDINAL;
+
+     HeapInformation = RECORD
+                          Base               : ADDRESS;
+                          Size               : CARDINAL;
+                          Free               : CARDINAL;
+                          SizeOfLargest      : CARDINAL;
+                          FreeModuleSpace    : CARDINAL;
+                          LargestModuleSpace : CARDINAL;
+                       END;
+
+CONST
+  ReservedTag = 0;
+
+VAR CurrentHeapEnd: ADDRESS;
+
+PROCEDURE Allocate(VAR BlockAddress: ADDRESS;
+                    Size            : INTEGER ): INTEGER;
+
+PROCEDURE Deallocate(BlockAddress: ADDRESS ): INTEGER;
+
+PROCEDURE DeallocateGroup(Tag: HeapTag ): INTEGER;
+
+PROCEDURE SetStoreTag(Tag: HeapTag ): INTEGER;
+
+PROCEDURE GetNewTag(): INTEGER;
+
+PROCEDURE ReturnTag(Tag: HeapTag): INTEGER;
+
+PROCEDURE AllocateWithTag(VAR BlockAddress: ADDRESS;
+                          BytesRequired    : CARDINAL;
+                          UserTag          : HeapTag): INTEGER;
+
+PROCEDURE GetStoreInformation(VAR Info: HeapInformation): INTEGER;
+
+PROCEDURE DeallocateTop(BlockAddress: ADDRESS;
+                        SplitAddress: ADDRESS): INTEGER;
+
+PROCEDURE DeallocateBottom(BlockAddress: ADDRESS;
+                           SplitAddress: ADDRESS): INTEGER;
+
+PROCEDURE SetHeapEnd(HeapEnd: ADDRESS): INTEGER;
+
+PROCEDURE ResetHeapEnd(): INTEGER;
+
+(* ---- For the rest of Panos ---- *)
+
+TYPE BlockAction = PROCEDURE (ADDRESS, CARDINAL, VAR WORD);
+
+(* Begins an environment, for a program that is about to run. *)
+PROCEDURE PushEnvironment () : INTEGER;
+
+(* Gives back every block of the current environment, and returns to the one before. *)
+PROCEDURE PopEnvironment;
+
+(* Calls a procedure for each block that the program in this environment has allocated. The name is
+   ours. *)
+PROCEDURE ForEachBlock (action : BlockAction; VAR argument : WORD);
+
+(* The name is ours. *)
+PROCEDURE GetNewSystemTag () : INTEGER;
+
+(* The name is ours. *)
+PROCEDURE ReturnSystemTag (tag : CARDINAL) : INTEGER;
+
+(* Writes a description of the heap and of the space for module tables. *)
+PROCEDURE DescribeUsedChain;
+
+(* Allocates an entry, and returns its size. *)
+PROCEDURE SystemAllocateModule (VAR address : ADDRESS) : INTEGER;
+
+(* Allocates a block for Panos that stays when programs end. *)
+PROCEDURE SystemAllocate (VAR BlockAddress : ADDRESS; BytesRequired : INTEGER) : INTEGER;
+
+(* Allocates a block for Panos that goes when the current program ends. The name is ours. *)
+PROCEDURE SystemAllocateHere (VAR BlockAddress : ADDRESS; BytesRequired : INTEGER) : INTEGER;
+
+(* The same, with a tag. The name is ours. *)
+PROCEDURE SystemAllocateWithTag (VAR BlockAddress : ADDRESS; BytesRequired : CARDINAL;
+                                 SystemTag : HeapTag) : INTEGER;
+
+(* Gives back a block that belongs to Panos. If it can't, Panos stops. *)
+PROCEDURE SystemDeallocate (BlockAddress : ADDRESS);
+
+(* Gives back the end of a block that belongs to Panos. "split" need not be a whole word: a word
+   that is partly in use is kept. If it can't, Panos stops. *)
+PROCEDURE SystemDeallocateTop (BlockAddress, SplitAddress : ADDRESS);
+
+(* The same, for the start of a block. *)
+PROCEDURE SystemDeallocateBottom (BlockAddress, SplitAddress : ADDRESS);
+
+(* Starts the heap, and the space for module tables. If the addresses aren't in order, or the heap
+   has no room, Panos stops. *)
+PROCEDURE Initialise (firstModule, firstUserModule : CARDINAL; base, end : ADDRESS);
+
+END Store.

@@ -1,0 +1,109 @@
+$ set date 17-Feb-86 11:00
+$ .swd adfs::0.$.P14Lib
+$ set var m2$Path "|adfs::0.$.P14"
+$ adfs::0.$.M2.New.m2c CharCodes -def
+$ adfs::0.$.M2.New.m2c Debug -def
+$ adfs::0.$.M2.New.m2c Exceptions -def
+$ adfs::0.$.M2.New.m2c Fields -def
+$ adfs::0.$.M2.New.m2c Sets -def
+$ adfs::0.$.M2.New.m2c Slist -def
+$ adfs::0.$.M2.New.m2c Sort -def
+$ adfs::0.$.M2.New.m2c Storage -def
+$ adfs::0.$.M2.New.m2c SystemTypes -def
+$ adfs::0.$.M2.New.m2c Strings -def
+$ adfs::0.$.M2.New.m2c TKCalls -def
+$ .swd adfs::0.$.P14
+$ set var m2$Path "|adfs::0.$.P14Lib"
+$ adfs::0.$.M2.New.m2c Backtrace -def
+$ adfs::0.$.M2.New.m2c TimeAndDate -def
+$ adfs::0.$.M2.New.m2c Error -def
+$ adfs::0.$.M2.New.m2c File -def
+$ adfs::0.$.M2.New.m2c BBC -def
+$ adfs::0.$.M2.New.m2c Blocks -def
+$ adfs::0.$.M2.New.m2c Command -def
+$ adfs::0.$.M2.New.m2c IO -def
+$ adfs::0.$.M2.New.m2c Console -def
+$ adfs::0.$.M2.New.m2c Convert -def
+$ adfs::0.$.M2.New.m2c DecodeArg -def
+$ adfs::0.$.M2.New.m2c Handler -def
+$ adfs::0.$.M2.New.m2c Dump -def
+$ adfs::0.$.M2.New.m2c Econet -def
+$ adfs::0.$.M2.New.m2c ErrorOutput -def
+$ adfs::0.$.M2.New.m2c Failures -def
+$ adfs::0.$.M2.New.m2c FileStream -def
+$ adfs::0.$.M2.New.m2c GlobalString -def
+$ adfs::0.$.M2.New.m2c HostFiles -def
+$ adfs::0.$.M2.New.m2c IOSupport -def
+$ adfs::0.$.M2.New.m2c LinkTable -def
+$ adfs::0.$.M2.New.m2c Loader -def
+$ adfs::0.$.M2.New.m2c ModuleTable -def
+$ adfs::0.$.M2.New.m2c ModuleCheck -def
+$ adfs::0.$.M2.New.m2c NullDevice -def
+$ adfs::0.$.M2.New.m2c Panos -def
+$ adfs::0.$.M2.New.m2c PanosVersion -def
+$ adfs::0.$.M2.New.m2c Printer -def
+$ adfs::0.$.M2.New.m2c Program -def
+$ adfs::0.$.M2.New.m2c Random -def
+$ adfs::0.$.M2.New.m2c Separators -def
+$ adfs::0.$.M2.New.m2c SerialPort -def
+$ adfs::0.$.M2.New.m2c Signals -def
+$ adfs::0.$.M2.New.m2c Store -def
+$ adfs::0.$.M2.New.m2c StoreDevice -def
+$ adfs::0.$.M2.New.m2c TKRegisters -def
+$ adfs::0.$.M2.New.m2c TrapHandler -def
+$ adfs::0.$.M2.New.m2c Utils -def
+$ adfs::0.$.M2.New.m2c Wild -def
+$ adfs::0.$.M2.New.m2c XDecodeArg -def
+$ adfs::0.$.M2.New.m2c XFile -def
+$ adfs::0.$.M2.New.m2c XIO -def
+$ adfs::0.$.M2.New.m2c XStore -def
+$ .swd adfs::0.$.P14Lib
+$ set var m2$Path "|adfs::0.$.P14"
+$ adfs::0.$.M2.New.m2c CharCodes -switches "$D-,$R-,$T-"
+$ adfs::0.$.M2.New.m2c Debug -switches "$D-,$R-,$T-"
+$ adfs::0.$.M2.New.m2c Exceptions -switches "$D-,$R-,$T-"
+$ adfs::0.$.M2.New.m2c Slist -switches "$D-,$R-,$T-"
+$ adfs::0.$.M2.New.m2c Sort -switches "$D-,$R-"
+$ adfs::0.$.M2.New.m2c Storage -switches "$D-,$R-,$T-"
+$ adfs::0.$.M2.New.m2c Strings -switches "$D-,$R-,$T-"
+$ adfs::0.$.M2.New.m2c SystemTypes -switches "$D-,$R-,$T-"
+$ .swd adfs::0.$.P14
+$ set var m2$Path "|adfs::0.$.P14Lib"
+$ adfs::0.$.M2.New.m2c File -switches "$D-,$R-,$T-"
+$ adfs::0.$.M2.New.m2c GlobalString -switches "$D-,$R-,$T-"
+$ adfs::0.$.M2.New.m2c Backtrace -switches "$D-,$R-,$T-"
+$ adfs::0.$.M2.New.m2c BBC -switches "$D-,$R-,$T-"
+$ adfs::0.$.M2.New.m2c Command -switches "$D-,$R-,$T-"
+$ adfs::0.$.M2.New.m2c Console -switches "$D-,$R-,$T-"
+$ adfs::0.$.M2.New.m2c Convert -switches "$D-,$R-,$T-"
+$ adfs::0.$.M2.New.m2c DecodeArg -switches "$D-,$R-,$T-"
+$ adfs::0.$.M2.New.m2c Dump -switches "$D-"
+$ adfs::0.$.M2.New.m2c Econet -switches "$D-,$R-,$T-"
+$ adfs::0.$.M2.New.m2c Error -switches "$D-,$R-,$T-"
+$ adfs::0.$.M2.New.m2c ErrorOutput -switches "$D-,$R-"
+$ adfs::0.$.M2.New.m2c Failures -switches "$D-,$R-,$T-"
+$ adfs::0.$.M2.New.m2c FileStream -switches "$D-,$R-,$T-"
+$ adfs::0.$.M2.New.m2c Handler -switches "$D-,$R-,$T-"
+$ adfs::0.$.M2.New.m2c HostFiles -switches "$D-,$R-,$T-"
+$ adfs::0.$.M2.New.m2c IO -switches "$D-,$R-,$T-"
+$ adfs::0.$.M2.New.m2c IOSupport -switches "$D-,$R-,$T-"
+$ adfs::0.$.M2.New.m2c Loader -switches "$D-,$R-,$T-"
+$ adfs::0.$.M2.New.m2c ModuleCheck -switches "$D-,$R-,$T-"
+$ adfs::0.$.M2.New.m2c NullDevice -switches "$D-,$R-,$T-"
+$ adfs::0.$.M2.New.m2c Panos -switches "$D-,$R-,$T-"
+$ adfs::0.$.M2.New.m2c PanosVersion -switches "$D-,$R-,$T-"
+$ adfs::0.$.M2.New.m2c Printer -switches "$D-,$R-,$T-"
+$ adfs::0.$.M2.New.m2c Program -switches "$D-,$R-,$T-"
+$ adfs::0.$.M2.New.m2c Random -switches "$D-,$R-,$T-"
+$ adfs::0.$.M2.New.m2c Separators -switches "$D-,$R-,$T-"
+$ adfs::0.$.M2.New.m2c SerialPort -switches "$D-,$R-,$T-"
+$ adfs::0.$.M2.New.m2c Signals -switches "$D-,$R-,$T-"
+$ adfs::0.$.M2.New.m2c Store -switches "$D-,$R-,$T-"
+$ adfs::0.$.M2.New.m2c StoreDevice -switches "$D-,$R-,$T-"
+$ adfs::0.$.M2.New.m2c TimeAndDate -switches "$D-,$R-,$T-"
+$ adfs::0.$.M2.New.m2c Utils -switches "$D-,$R-,$T-"
+$ adfs::0.$.M2.New.m2c Wild -switches "$D-,$R-,$T-"
+$ adfs::0.$.M2.New.m2c XDecodeArg -switches "$D-,$R-,$T-"
+$ adfs::0.$.M2.New.m2c XFile -switches "$D-,$R-,$T-"
+$ adfs::0.$.M2.New.m2c XIO -switches "$D-,$R-,$T-"
+$ adfs::0.$.M2.New.m2c XStore -switches "$D-,$R-,$T-"

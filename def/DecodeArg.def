@@ -1,0 +1,171 @@
+DEFINITION MODULE DecodeArg ;
+(*
+        Title:          PANOS Argument decoding module.
+        This is module 35 of Panos 1.40.
+        Author:         Keith Rautenbach
+        History:
+           20-Jul-1984 Initial Version.
+*)
+
+FROM File IMPORT InfoRec;
+EXPORT QUALIFIED DecodedInformation, ArgumentInit, DecodeInit, GetStringArg, GetStateArg,
+    GetIntegerArg, GetCardinalArg, GetNumberOfValues, GetPresence, Substitute, DecodeEnd,
+    GetBooleanArg, GetFileArg;
+
+TYPE
+   DecodedInformation         ;
+
+(* ----------------------------------------------------------------------------*)
+
+PROCEDURE ArgumentInit(VAR DecodedArguments : DecodedInformation;
+                       KeyString : ARRAY OF CHAR;
+                       InputWanted : BOOLEAN;
+                       OutputWanted : BOOLEAN;
+                       Identification : ARRAY OF CHAR;
+                       HelpProcedure  : PROC         ) : INTEGER;
+
+(* ----------------------------------------------------------------------------
+   DecodeInit(STRING:KeyString,
+              STRING:ArgumentString);INTEGER:Result,
+                                     ADDRESS:DecodedArguments
+*)
+PROCEDURE DecodeInit( VAR DecodedArguments : DecodedInformation ;
+                      KeyString : ARRAY OF CHAR ;
+                      ArgumentString : ARRAY OF CHAR ) : INTEGER ;
+
+(* ----------------------------------------------------------------------------
+   GetStringArg(STRING  :Argumentname,
+                CARDINAL:Index,
+                ADDRESS :DecodedArguments);INTEGER:ResultCode,
+                                           STRING:Arg
+*)
+PROCEDURE GetStringArg( VAR Arg : ARRAY OF CHAR ;
+                        VAR ArgLength : CARDINAL ;
+                        ArgumentName : ARRAY OF CHAR ;
+                        Index : CARDINAL ;
+                        DecodedArguments : DecodedInformation ) : INTEGER ;
+
+(* ----------------------------------------------------------------------------
+   GetStateArg(STRING  :Argumentname,
+               ADDRESS :DecodedArguments);INTEGER:ResultCode,
+                                          BOOLEAN:Arg
+*)
+PROCEDURE GetStateArg( VAR Arg : BOOLEAN ;
+                       ArgumentName : ARRAY OF CHAR ;
+                       DecodedArguments : DecodedInformation ) : INTEGER ;
+
+(* ----------------------------------------------------------------------------*)
+
+PROCEDURE GetBooleanArg( VAR Arg : BOOLEAN;
+                         ArgumentName : ARRAY OF CHAR;
+                         Index : CARDINAL;
+                         DecodedArguments : DecodedInformation ) : INTEGER;
+
+(* ----------------------------------------------------------------------------
+   GetIntegerArg(STRING  :Argumentname,
+                 CARDINAL:Index,
+                 ADDRESS :DecodedArguments);INTEGER:ResultCode,
+                                            INTEGER:Arg
+*)
+PROCEDURE GetIntegerArg( VAR Arg : INTEGER ;
+                         ArgumentName : ARRAY OF CHAR ;
+                         Index : CARDINAL ;
+                         DecodedArguments : DecodedInformation ) : INTEGER ;
+
+(* ----------------------------------------------------------------------------
+   GetCardinalArg(STRING  :Argumentname,
+                  CARDINAL:Index,
+                  ADDRESS :DecodedArguments);INTEGER:ResultCode,
+                                             CARDINAL:Arg
+*)
+PROCEDURE GetCardinalArg( VAR Arg : CARDINAL ;
+                          ArgumentName : ARRAY OF CHAR ;
+                          Index : CARDINAL ;
+                          DecodedArguments : DecodedInformation ) : INTEGER ;
+
+(* ----------------------------------------------------------------------------
+   GetNumberOfValues(STRING  :Argumentname,
+                     ADDRESS :DecodedArguments);INTEGER:ResultCode,
+                                                CARDINAL:Number
+*)
+PROCEDURE GetNumberOfValues( VAR Number : CARDINAL ;
+                             ArgumentName : ARRAY OF CHAR ;
+                             DecodedArguments : DecodedInformation ): INTEGER ;
+
+(* ----------------------------------------------------------------------------*)
+PROCEDURE GetPresence( VAR Presence : BOOLEAN;
+                       ArgumentName : ARRAY OF CHAR;
+                       DecodedArguments : DecodedInformation ): INTEGER;
+
+(* ----------------------------------------------------------------------------
+   Substitute(STRING:String, HIDDEN:DecodedInformation);
+              INTEGER:ResultCode, STRING:SubstitutedString
+*)
+PROCEDURE Substitute( VAR ResultString : ARRAY OF CHAR ;
+                      VAR ResultLength : CARDINAL ;
+                      String : ARRAY OF CHAR ;
+                      DecodedArguments : DecodedInformation ) : INTEGER ;
+(* ----------------------------------------------------------------------------
+   DecodeEnd(ADDRESS :DecodedArguments);INTEGER:ResultCode
+*)
+PROCEDURE DecodeEnd( DecodedArguments : DecodedInformation ) : INTEGER ;
+
+(* ========================================================================= *)
+
+(*   Xprocedure forms of the above .... *)
+
+(* ----------------------------------------------------------------------------*)
+
+(* ----------------------------------------------------------------------------
+   XDecodeInit(STRING:KeyString,
+               STRING:ArgumentString);ADDRESS:DecodedArguments
+*)
+
+(* ----------------------------------------------------------------------------
+   XGetStringArg(STRING  :Argumentname,
+                 CARDINAL:Index,
+                 ADDRESS :DecodedArguments);STRING:Arg
+*)
+
+(* ----------------------------------------------------------------------------
+   XGetStateArg(STRING  :Argumentname,
+                ADDRESS :DecodedArguments);BOOLEAN:Arg
+*)
+
+(* ----------------------------------------------------------------------------*)
+
+(* ----------------------------------------------------------------------------
+   XGetIntegerArg(STRING  :Argumentname,
+                  CARDINAL:Index,
+                  ADDRESS :DecodedArguments);INTEGER:Arg
+*)
+
+(* ----------------------------------------------------------------------------
+   XGetCardinalArg(STRING  :Argumentname,
+                   CARDINAL:Index,
+                   ADDRESS :DecodedArguments);CARDINAL:Arg
+*)
+
+(* ----------------------------------------------------------------------------
+   XGetNumberOfValues(STRING  :Argumentname,
+                      ADDRESS :DecodedArguments);CARDINAL:Number
+*)
+
+(* ----------------------------------------------------------------------------*)
+
+(* ----------------------------------------------------------------------------
+   XSubstitute(STRING:String, HIDDEN:DecodedInformation);
+               STRING:SubstitutedString
+*)
+
+(* ----------------------------------------------------------------------------
+   XDecodeEnd(ADDRESS :DecodedArguments)
+*)
+
+(* ---- New in 1.4 ---- *)
+
+PROCEDURE GetFileArg (VAR Value : ARRAY OF CHAR; VAR ValueLength : CARDINAL;
+                      VAR Information : InfoRec; Keyword : ARRAY OF CHAR;
+                      Index : CARDINAL; DecodedArguments : DecodedInformation) : INTEGER;
+
+END DecodeArg.

@@ -1,0 +1,39 @@
+DEFINITION MODULE XStore;
+
+(* The procedures of Store that signal their errors. Programs know them as part of Store. *)
+
+FROM SYSTEM IMPORT ADDRESS;
+FROM Store IMPORT HeapInformation, HeapTag;
+
+EXPORT QUALIFIED XAllocate, XDeallocate, XDeallocateGroup, XSetStoreTag, XGetNewTag, XReturnTag,
+    XAllocateWithTag, XDeallocateTop, XDeallocateBottom, XGetStoreInformation, XSetHeapEnd,
+    XResetHeapEnd;
+
+PROCEDURE XAllocate(Size: INTEGER): ADDRESS;
+
+PROCEDURE XDeallocate(BlockAddress: ADDRESS );
+
+PROCEDURE XDeallocateGroup(Tag: HeapTag );
+
+PROCEDURE XSetStoreTag(Tag: HeapTag );
+
+PROCEDURE XGetNewTag(): HeapTag;
+
+PROCEDURE XReturnTag(Tag: HeapTag);
+
+PROCEDURE XAllocateWithTag(BytesRequired: CARDINAL;
+                           UserTag: HeapTag): ADDRESS;
+
+PROCEDURE XDeallocateTop(BlockAddress: ADDRESS;
+                         SplitAddress: ADDRESS);
+
+PROCEDURE XDeallocateBottom(BlockAddress: ADDRESS;
+                            SplitAddress: ADDRESS);
+
+PROCEDURE XGetStoreInformation(VAR Info: HeapInformation);
+
+PROCEDURE XSetHeapEnd(HeapEnd: ADDRESS);
+
+PROCEDURE XResetHeapEnd();
+
+END XStore.

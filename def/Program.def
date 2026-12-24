@@ -1,0 +1,101 @@
+DEFINITION MODULE Program ;
+(*
+        Title:          PANOS Program Control.
+        Author:         Keith Rautenbach.
+        History:
+          09-Aug-84     Initial version.
+*)
+
+FROM DecodeArg IMPORT DecodedInformation ;
+
+EXPORT QUALIFIED Call, XCall, Run, XRun, Obey, XObey, Invoke, XInvoke, Stop, Arguments,
+    SetKnownCommandsPath, XSetKnownCommandsPath, Verbosity, VerbosityRequired, SwitchRequired,
+    HelpRequired, IdentifyRequired, Name, FileName, RunFile, XRunFile, ObeyFile, XObeyFile,
+    CallProcedure, XCallProcedure, Execute, XExecute, CallRunOrObey, XCallRunOrObey;
+
+PROCEDURE Call(FileName: ARRAY OF CHAR;
+                ProcedureName: ARRAY OF CHAR;
+                ArgumentString: ARRAY OF CHAR): INTEGER;
+
+PROCEDURE XCall(FileName: ARRAY OF CHAR;
+                 ProcedureName: ARRAY OF CHAR;
+                 ArgumentString: ARRAY OF CHAR): CARDINAL;
+
+PROCEDURE Run(ProgramName: ARRAY OF CHAR;
+               ArgumentString: ARRAY OF CHAR): INTEGER;
+
+PROCEDURE XRun(ProgramName: ARRAY OF CHAR;
+                ArgumentString: ARRAY OF CHAR): CARDINAL;
+
+PROCEDURE Obey(CommandFileName: ARRAY OF CHAR;
+                ArgumentString: ARRAY OF CHAR): INTEGER;
+
+PROCEDURE XObey(CommandFileName: ARRAY OF CHAR;
+                 ArgumentString: ARRAY OF CHAR): CARDINAL;
+
+PROCEDURE Stop(Result: INTEGER);
+
+PROCEDURE Arguments(VAR ArgumentString: ARRAY OF CHAR): CARDINAL;
+
+PROCEDURE Invoke(Name: ARRAY OF CHAR;
+                  ArgumentString: ARRAY OF CHAR): INTEGER;
+
+PROCEDURE XInvoke(Name: ARRAY OF CHAR;
+                   ArgumentString: ARRAY OF CHAR): CARDINAL;
+
+PROCEDURE SetKnownCommandsPath(DirectoryName: ARRAY OF CHAR): INTEGER;
+
+PROCEDURE XSetKnownCommandsPath(DirectoryName: ARRAY OF CHAR);
+
+PROCEDURE Verbosity(): INTEGER;
+
+PROCEDURE Name(VAR ProgramName: ARRAY OF CHAR): CARDINAL;
+
+PROCEDURE FileName(VAR ProgramName: ARRAY OF CHAR): CARDINAL;
+
+PROCEDURE VerbosityRequired( Handle : DecodedInformation) : CARDINAL ;
+
+PROCEDURE SwitchRequired( SwitchName : ARRAY OF CHAR;
+                        Handle : DecodedInformation ;
+                        Default : BOOLEAN ) : BOOLEAN ;
+
+PROCEDURE HelpRequired(Handle: DecodedInformation;
+                        Error: INTEGER): BOOLEAN;
+
+PROCEDURE IdentifyRequired(Handle: DecodedInformation;
+                            Error: INTEGER): BOOLEAN;
+
+(* ---- New in 1.4 ---- *)
+
+PROCEDURE RunFile (VAR Result : INTEGER; FileName : ARRAY OF CHAR; ProgramName : ARRAY OF CHAR;
+                   ArgumentString : ARRAY OF CHAR) : INTEGER;
+
+PROCEDURE XRunFile (FileName : ARRAY OF CHAR; ProgramName : ARRAY OF CHAR;
+                    ArgumentString : ARRAY OF CHAR) : CARDINAL;
+
+PROCEDURE ObeyFile (VAR Result : INTEGER; FileName : ARRAY OF CHAR; ProgramName : ARRAY OF CHAR;
+                    ArgumentString : ARRAY OF CHAR) : INTEGER;
+
+PROCEDURE XObeyFile (FileName : ARRAY OF CHAR; ProgramName : ARRAY OF CHAR;
+                     ArgumentString : ARRAY OF CHAR) : CARDINAL;
+
+PROCEDURE CallProcedure (VAR Result : INTEGER; FileName : ARRAY OF CHAR; ProcedureName : ARRAY OF CHAR;
+                         ProgramName : ARRAY OF CHAR; ArgumentString : ARRAY OF CHAR) : INTEGER;
+
+PROCEDURE XCallProcedure (FileName : ARRAY OF CHAR; ProcedureName : ARRAY OF CHAR;
+                          ProgramName : ARRAY OF CHAR;
+                          ArgumentString : ARRAY OF CHAR) : CARDINAL;
+
+PROCEDURE Execute (VAR Result : INTEGER; FileName : ARRAY OF CHAR; ProgramName : ARRAY OF CHAR;
+                   ArgumentString : ARRAY OF CHAR) : INTEGER;
+
+PROCEDURE XExecute (FileName : ARRAY OF CHAR; ProgramName : ARRAY OF CHAR;
+                    ArgumentString : ARRAY OF CHAR) : CARDINAL;
+
+PROCEDURE CallRunOrObey (ProgramName : ARRAY OF CHAR; FileName : ARRAY OF CHAR;
+                         ArgumentString : ARRAY OF CHAR) : INTEGER;
+
+PROCEDURE XCallRunOrObey (ProgramName : ARRAY OF CHAR; FileName : ARRAY OF CHAR;
+                          ArgumentString : ARRAY OF CHAR) : CARDINAL;
+
+END Program.

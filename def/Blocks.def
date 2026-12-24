@@ -1,0 +1,19 @@
+DEFINITION MODULE Blocks;
+
+(* Filling, copying and comparing memory with the 32016's instructions for strings. This is module 30
+   of Panos 1.40, which was written in assembler. The names are ours. *)
+
+FROM SYSTEM IMPORT ADDRESS, WORD;
+
+EXPORT QUALIFIED CopyWords, CopyBytes, EqualTexts;
+
+(* Acorn: 0BDC2 *)
+PROCEDURE CopyWords (Count : CARDINAL; From, To : ADDRESS);
+
+(* Acorn: 0BDD5 *)
+PROCEDURE CopyBytes (Count : CARDINAL; From, To : ADDRESS);
+
+(* Are two texts the same? Each begins with a byte that has its length. Acorn: 0BDFD *)
+PROCEDURE EqualTexts (a, b : ADDRESS) : BOOLEAN;
+
+END Blocks.

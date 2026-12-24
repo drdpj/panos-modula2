@@ -1,0 +1,13 @@
+DEFINITION MODULE TKRegisters;
+
+(* A call of Pandora that uses all the registers. This is module 5 of Panos 1.40. The module's name
+   is ours: in Panos 0.12 this was part of TKCalls. *)
+
+EXPORT QUALIFIED Register, TKCall;
+
+VAR Register : ARRAY [0..7] OF CARDINAL;
+
+(* Does the call that Register [0] says, and puts the results in Register. Acorn: 00B5C *)
+PROCEDURE TKCall;
+
+END TKRegisters.

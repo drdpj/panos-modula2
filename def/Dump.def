@@ -1,0 +1,60 @@
+DEFINITION MODULE Dump;
+
+FROM SYSTEM IMPORT ADDRESS;
+
+IMPORT Handler;
+
+EXPORT QUALIFIED
+  DumpContent, DumpContentBits,
+  DumpMagic,
+  DumpHeader, DumpHeaderData,
+  IndexHeader, IndexHeaderData,
+  IndexEntry, IndexEntryData,
+  Dump, XDump;
+
+TYPE
+  DumpContent =
+    (Environment,
+     EntryPoint, ImagePureLoadAddress,
+     ImagePure, ImageReadOnly, ImageWriteable, ImageUninit,
+     Stack, ModuleTable, Heap
+    );
+  DumpContentBits = SET OF DumpContent;
+
+CONST
+  DumpMagic = 6EA64E2AH;
+
+TYPE
+  DumpHeader    = POINTER TO DumpHeaderData;
+  IndexHeader   = POINTER TO IndexHeaderData;
+  IndexEntry    = POINTER TO IndexEntryData;
+
+  DumpHeaderData =
+    RECORD
+      magic:            CARDINAL;
+      content:          DumpContentBits;
+      headerSize:       CARDINAL;       (* in bytes *)
+    END;
+
+  IndexHeaderData =
+    RECORD
+      type:             DumpContent;
+      entries:          CARDINAL;
+    END;
+
+  IndexEntryData =
+    RECORD
+      fileOffset:       CARDINAL;
+      base:             ADDRESS;
+      size:             CARDINAL;       (* in bytes *)
+    END;
+
+PROCEDURE Dump(filename: ARRAY OF CHAR;
+                content: DumpContentBits;
+            environment: Handler.UsersEnvironmentPTR): INTEGER;
+
+PROCEDURE XDump(filename: ARRAY OF CHAR;
+                content: DumpContentBits;
+            environment: Handler.UsersEnvironmentPTR);
+
+END Dump.

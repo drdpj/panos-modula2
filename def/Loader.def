@@ -1,0 +1,65 @@
+DEFINITION MODULE Loader;
+(*
+        Title:          Relocatable Loader for PANOS.
+        This is module 19 of Panos 1.40.
+        Authors:        Mark Taunton + Keith Rautenbach.
+*)
+
+FROM SYSTEM IMPORT ADDRESS, WORD;
+
+EXPORT QUALIFIED DeclareData, XDeclareData, DeclareProc, XDeclareProc, ModuleEntryRef,
+    ModuleEntry, ModuleAction, Section, SectionTable, ProgramInfo, DeclarePanosData, RunImage,
+    PushEnvironment, PopEnvironment, ScanModules, GetProgramInfo;
+
+PROCEDURE DeclareData (ModName, SymName : ARRAY OF CHAR;
+                                Value : ADDRESS) : INTEGER;
+PROCEDURE XDeclareData(ModName, SymName : ARRAY OF CHAR; Value : ADDRESS);
+
+PROCEDURE DeclareProc (ModName, SymName : ARRAY OF CHAR;
+                                Proc, XProc : PROC) : INTEGER;
+PROCEDURE XDeclareProc (ModName, SymName : ARRAY OF CHAR;
+                                Proc, XProc : PROC);
+
+(* ---- For the rest of Panos ---- *)
+
+TYPE
+    ModuleEntryRef = POINTER TO ModuleEntry;
+    ModuleEntry = RECORD
+        StaticBase : ADDRESS;
+        LinkBase : ADDRESS;
+        CodeBase : ADDRESS;
+        Next : ModuleEntryRef; (* The hardware does not use this. In a file, the real entry *)
+    END;
+    ModuleAction = PROCEDURE (ModuleEntryRef, VAR WORD);
+    Section = RECORD
+        Address : ADDRESS;
+        Size : CARDINAL;
+    END;
+    SectionTable = ARRAY [0..3] OF Section; (* pure, read-only, writeable and uninitialised *)
+    ProgramInfo = RECORD
+        Sections : SectionTable;
+        Entry : CARDINAL;
+        Stack : ADDRESS;
+    END;
+
+(* Gives a variable of Panos a name, in one of Panos's own modules. The name of this is ours. *)
+PROCEDURE DeclarePanosData (ModName, SymName : ARRAY OF CHAR; Value : ADDRESS);
+
+(* Runs the program in a file. If its name has no extension, that is "-rif". *)
+PROCEDURE RunImage (VAR Result : INTEGER; information : ADDRESS;
+                    FileName, ProcedureName, ProgramName, ArgumentString : ARRAY OF CHAR) : INTEGER;
+
+(* Makes room to say what there is of a program that is about to be loaded. InStore isn't set
+   until it is known. *)
+PROCEDURE PushEnvironment () : INTEGER;
+
+(* Forgets the newest program. Its modules are told that it has ended, but not if an event has
+   ended it. Its other store goes with Store's environment. *)
+PROCEDURE PopEnvironment;
+
+(* Calls a procedure for every module of the program that is running. *)
+PROCEDURE ScanModules (action : ModuleAction; VAR argument : WORD);
+
+PROCEDURE GetProgramInfo (VAR information : ProgramInfo);
+
+END Loader.

@@ -1,0 +1,13 @@
+DEFINITION MODULE StoreDevice;
+
+(* The device store:, which keeps files in memory. This is module 48 of Panos 1.40. *)
+
+FROM IO IMPORT DeviceOperation, DevInterfaceP, StreamBlockPtr, StreamOperation;
+FROM SYSTEM IMPORT WORD;
+
+EXPORT QUALIFIED StoreDriver;
+
+(* Acorn: 158A4 *)
+PROCEDURE StoreDriver (operation : DeviceOperation; name, data : ARRAY OF CHAR; interface : DevInterfaceP) : INTEGER;
+
+END StoreDevice.

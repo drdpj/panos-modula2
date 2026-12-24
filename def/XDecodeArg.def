@@ -1,0 +1,59 @@
+DEFINITION MODULE XDecodeArg;
+
+(* The procedures of DecodeArg that signal their errors. Programs know them as part of DecodeArg. *)
+
+FROM File IMPORT InfoRec;
+FROM DecodeArg IMPORT DecodedInformation;
+
+EXPORT QUALIFIED XArgumentInit, XDecodeInit, XGetStringArg, XGetStateArg, XGetBooleanArg,
+    XGetIntegerArg, XGetCardinalArg, XGetNumberOfValues, XGetPresence, XDecodeEnd, XGetFileArg,
+    XSubstitute;
+
+PROCEDURE XArgumentInit( KeyString : ARRAY OF CHAR;
+                       InputWanted : BOOLEAN;
+                       OutputWanted : BOOLEAN;
+                       Identification : ARRAY OF CHAR;
+                       HelpProcedure : PROC ) : DecodedInformation;
+
+PROCEDURE XDecodeInit( KeyString : ARRAY OF CHAR ;
+                       ArgumentString : ARRAY OF CHAR ) : DecodedInformation ;
+
+PROCEDURE XGetStringArg( VAR Arg : ARRAY OF CHAR ;
+                         ArgumentName : ARRAY OF CHAR ;
+                         Index : CARDINAL ;
+                         DecodedArguments : DecodedInformation ) : CARDINAL ;
+
+PROCEDURE XGetStateArg( ArgumentName : ARRAY OF CHAR ;
+                        DecodedArguments : DecodedInformation ) : BOOLEAN ;
+
+PROCEDURE XGetBooleanArg( ArgumentName : ARRAY OF CHAR;
+                          Index : CARDINAL;
+                          DecodedArguments : DecodedInformation ) : BOOLEAN;
+
+PROCEDURE XGetIntegerArg( ArgumentName : ARRAY OF CHAR ;
+                          Index : CARDINAL ;
+                          DecodedArguments : DecodedInformation ) : INTEGER ;
+
+PROCEDURE XGetCardinalArg( ArgumentName : ARRAY OF CHAR ;
+                           Index : CARDINAL ;
+                           DecodedArguments : DecodedInformation ) : CARDINAL ;
+
+PROCEDURE XGetNumberOfValues( ArgumentName : ARRAY OF CHAR ;
+                              DecodedArguments : DecodedInformation ):CARDINAL;
+
+PROCEDURE XGetPresence( ArgumentName : ARRAY OF CHAR;
+                        DecodedArguments : DecodedInformation ):BOOLEAN;
+
+PROCEDURE XDecodeEnd( DecodedArguments : DecodedInformation ) ;
+
+PROCEDURE XSubstitute( VAR ResultString : ARRAY OF CHAR ;
+                       String : ARRAY OF CHAR ;
+                       DecodedArguments : DecodedInformation ) : CARDINAL ;
+
+(* ---- New in 1.4 ---- *)
+
+PROCEDURE XGetFileArg (VAR Value : ARRAY OF CHAR; VAR Information : InfoRec;
+                       Keyword : ARRAY OF CHAR; Index : CARDINAL;
+                       DecodedArguments : DecodedInformation) : CARDINAL;
+
+END XDecodeArg.

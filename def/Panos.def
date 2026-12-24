@@ -1,0 +1,5 @@
+DEFINITION MODULE Panos;
+
+(* The main module of Panos. Nothing uses it. *)
+
+END Panos.

@@ -1,0 +1,13 @@
+DEFINITION MODULE Failures;
+
+(* Reports of the failures that stop Panos. *)
+
+EXPORT QUALIFIED Panic, InitialisationFails;
+
+(* Reports something that should never happen, and leaves Panos. *)
+PROCEDURE Panic (reason : ARRAY OF CHAR);
+
+(* Reports that Panos could not start, and leaves it. *)
+PROCEDURE InitialisationFails (module, cause : ARRAY OF CHAR);
+
+END Failures.

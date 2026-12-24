@@ -1,0 +1,40 @@
+DEFINITION MODULE LinkTable;
+
+(* The names that programs can use to find Panos's procedures and variables. This is module 52 of
+   Panos 1.40, which was written in assembler. The module's name is from Panos 0.12. *)
+
+FROM SYSTEM IMPORT ADDRESS;
+
+EXPORT QUALIFIED ByteString, ByteStringRef, ModuleListP, DataListP, CodeListP, ModuleCellR,
+    DataCellR, CodeCellR, Table;
+
+TYPE
+    ByteString = ARRAY [0..255] OF CHAR; (* a name: its length, and then its characters *)
+    ByteStringRef = POINTER TO ByteString;
+    ModuleListP = POINTER TO ModuleCellR;
+    DataListP = POINTER TO DataCellR;
+    CodeListP = POINTER TO CodeCellR;
+    ModuleCellR = RECORD
+        Next : ModuleListP;
+        Name : ByteStringRef;
+        DataList : DataListP;
+        CodeList : CodeListP;
+    END;
+    DataCellR = RECORD
+        Next : DataListP;
+        Name : ByteStringRef;
+        Value : CARDINAL;
+        Program : ADDRESS; (* the program that declared it. Panos's own don't have this *)
+    END;
+    CodeCellR = RECORD
+        Next : CodeListP;
+        Name : ByteStringRef;
+        Proc : CARDINAL;
+        XProc : CARDINAL; (* the one that signals its errors. Its X isn't in the name *)
+        Program : ADDRESS;
+    END;
+
+(* The first of Panos's modules. Acorn: 18E6E *)
+PROCEDURE Table () : ModuleListP;
+
+END LinkTable.

@@ -1,0 +1,23 @@
+DEFINITION MODULE Random;
+(* Random Number Routines. *)
+
+EXPORT QUALIFIED Random, SetRandomSeed,
+                          PushEnvironment, PopEnvironment;
+
+PROCEDURE Random () : CARDINAL;
+
+(* Return the next pseudo random number *)
+
+PROCEDURE SetRandomSeed (Seed : CARDINAL);
+
+(* Set the seed for the generation of pseudo random numbers *)
+
+(* ---- For the rest of Panos ---- *)
+
+(* A program is about to run. *)
+PROCEDURE PushEnvironment () : INTEGER;
+
+(* A program has ended. *)
+PROCEDURE PopEnvironment;
+
+END Random.

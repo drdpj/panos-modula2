@@ -1,0 +1,47 @@
+DEFINITION MODULE Econet;
+
+(* What Panos needs to know of the network. This is module 42 of Panos 1.40. The names are ours. *)
+
+FROM SYSTEM IMPORT ADDRESS;
+
+EXPORT QUALIFIED ReceiveBlock, NoReply, Transmit, OpenReceive, WaitForReply, CloseReceive,
+    FindOwnNetwork, ParseStation, HasEconet, SetTimeFromServer;
+
+CONST
+    NoReply = 127; (* what WaitForReply returns if nothing comes *)
+
+TYPE
+    ReceiveBlock = RECORD
+        Station : CARDINAL; (* 0 for any *)
+        Network : CARDINAL;
+        Port : CARDINAL;
+        NotUsed : CARDINAL;
+        Buffer : ADDRESS;
+        Length : CARDINAL;
+    END;
+
+(* Sends up to 8 bytes to every machine. Returns 0, or what went wrong. Acorn: 13778 *)
+PROCEDURE Transmit (control, port : CARDINAL; data : ARRAY OF CHAR; length : CARDINAL) : INTEGER;
+
+(* Makes ready for a message, and returns a number for it. Acorn: 13828 *)
+PROCEDURE OpenReceive (block : ReceiveBlock) : CARDINAL;
+
+(* Looks up to so many times whether the message has come. Acorn: 138EB *)
+PROCEDURE WaitForReply (handle, tries : CARDINAL) : CARDINAL;
+
+(* Acorn: 1391F *)
+PROCEDURE CloseReceive (handle : CARDINAL);
+
+(* Finds out the number of the network that this machine is on. Acorn: 1393B *)
+PROCEDURE FindOwnNetwork;
+
+(* Reads "network.station", or only a station. A network of 0 is our own. Acorn: 13A6B *)
+PROCEDURE ParseStation (text : ARRAY OF CHAR; VAR network, station : CARDINAL) : INTEGER;
+
+(* Acorn: 13B07 *)
+PROCEDURE HasEconet () : BOOLEAN;
+
+(* Acorn: 13B2E *)
+PROCEDURE SetTimeFromServer;
+
+END Econet.

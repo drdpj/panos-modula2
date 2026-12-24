@@ -1,0 +1,13 @@
+DEFINITION MODULE SerialPort;
+
+(* The BBC Micro's serial port. This is module 44 of Panos 1.40. *)
+
+FROM IO IMPORT DeviceOperation, DevInterfaceP, StreamBlockPtr, StreamOperation;
+FROM SYSTEM IMPORT WORD;
+
+EXPORT QUALIFIED SerialDriver;
+
+(* Acorn: 142DC *)
+PROCEDURE SerialDriver (operation : DeviceOperation; name, data : ARRAY OF CHAR; interface : DevInterfaceP) : INTEGER;
+
+END SerialPort.

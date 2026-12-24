@@ -1,0 +1,10 @@
+DEFINITION MODULE Backtrace;
+
+(* A list of the procedures on the stack, for a program that fails. *)
+
+EXPORT QUALIFIED ShowCalls;
+
+(* Lists the procedures that are active, without the first few. It follows the frames that ENTER makes. *)
+PROCEDURE ShowCalls (skip : CARDINAL);
+
+END Backtrace.

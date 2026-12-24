@@ -1,0 +1,16 @@
+DEFINITION MODULE Fields;
+
+(* Groups of bits in a word. This is module 17 of Panos 1.40, which was written in assembler, after the
+   module of this name in Acorn's Modula-2 library. *)
+
+FROM SYSTEM IMPORT WORD;
+
+EXPORT QUALIFIED Extract, Insert;
+
+(* Gets the bits from low to high. Acorn: 0324C *)
+PROCEDURE Extract (v : WORD; low, high : CARDINAL) : CARDINAL;
+
+(* Changes the bits from low to high. Acorn: 032B8 *)
+PROCEDURE Insert (VAR v : WORD; low, high : CARDINAL; field : CARDINAL);
+
+END Fields.

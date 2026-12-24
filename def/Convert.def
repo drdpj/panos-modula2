@@ -1,0 +1,52 @@
+DEFINITION MODULE Convert;
+(* Type conversion routines. *)
+
+EXPORT QUALIFIED StringToInteger, StringToCardinal,
+                 IntegerToString, CardinalToString,
+                 BooleanToString, StringToBoolean,
+                 XBooleanToString, XStringToBoolean,
+                 XStringToInteger, XStringToCardinal,
+                 XIntegerToString, XCardinalToString;
+
+PROCEDURE StringToInteger (VAR Number : INTEGER; VAR S : ARRAY OF CHAR)
+                                                          : INTEGER;
+(*
+   Convert the string s to an integer.
+   The string should be in the standard format, viz:
+      [sign][base_][number]
+*)
+
+PROCEDURE StringToCardinal (VAR Number : CARDINAL; VAR S : ARRAY OF CHAR)
+                                                              : INTEGER;
+
+PROCEDURE IntegerToString (VAR S : ARRAY OF CHAR; VAR Slength : CARDINAL;
+                           Number : INTEGER;
+                           Base : CARDINAL) : INTEGER;
+
+PROCEDURE CardinalToString (VAR S : ARRAY OF CHAR; VAR Slength : CARDINAL;
+                            Number : CARDINAL;
+                            Base : CARDINAL) : INTEGER;
+
+PROCEDURE BooleanToString(VAR S: ARRAY OF CHAR; VAR Slength: CARDINAL;
+                          B: BOOLEAN): INTEGER;
+
+PROCEDURE StringToBoolean(VAR B:BOOLEAN; S: ARRAY OF CHAR): INTEGER;
+
+PROCEDURE XStringToBoolean(VAR S: ARRAY OF CHAR): BOOLEAN;
+
+PROCEDURE XBooleanToString(VAR S: ARRAY OF CHAR;
+                           B: BOOLEAN): CARDINAL;
+
+PROCEDURE XStringToInteger (VAR S : ARRAY OF CHAR) : INTEGER;
+
+PROCEDURE XStringToCardinal (VAR S : ARRAY OF CHAR): CARDINAL;
+
+PROCEDURE XIntegerToString (VAR S : ARRAY OF CHAR;
+                            Number : INTEGER;
+                            Base : CARDINAL) : CARDINAL;
+
+PROCEDURE XCardinalToString (VAR S : ARRAY OF CHAR;
+                             Number : CARDINAL;
+                             Base : CARDINAL) : CARDINAL ;
+
+END Convert.

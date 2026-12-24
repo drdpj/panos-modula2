@@ -1,0 +1,17 @@
+(*
+    Title:      Storage - Definitions
+    LastEdit:   "Fri Sep  7 17:50:45 1984"
+    Author:     Mick Jordan
+                Cambridge University Computer Laboratory
+*)
+DEFINITION MODULE Storage;
+
+FROM SYSTEM IMPORT ADDRESS;
+
+EXPORT QUALIFIED ALLOCATE, DEALLOCATE;
+
+PROCEDURE ALLOCATE(VAR p: ADDRESS; size: CARDINAL);
+
+PROCEDURE DEALLOCATE(VAR p: ADDRESS; size: CARDINAL);
+
+END Storage.

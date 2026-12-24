@@ -1,0 +1,13 @@
+DEFINITION MODULE Separators;
+
+(* The characters that names of files are made with, as strings. The names are ours. *)
+
+EXPORT QUALIFIED OneChar, Underline, Dollar, Dot, Colon, Ampersand, Dash, Comma, Space;
+
+TYPE
+    OneChar = ARRAY [0..1] OF CHAR; (* with a 0C after it *)
+
+VAR
+    Underline, Dollar, Dot, Colon, Ampersand, Dash, Comma, Space : OneChar;
+
+END Separators.

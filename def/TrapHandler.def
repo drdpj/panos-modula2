@@ -1,0 +1,96 @@
+DEFINITION MODULE TrapHandler;
+
+(* What takes traps, runs programs and signals errors. This is module 29 of Panos 1.40, which was
+   written in assembler. The names are ours. *)
+
+FROM SYSTEM IMPORT ADDRESS, WORD;
+FROM File IMPORT ProcessProc, InfoProc, InfoRec;
+FROM Handler IMPORT TypeCode, ConditionHandlerType, UserEventHandler, UsersEnvironmentPTR, PointerToModuleRecord;
+
+EXPORT QUALIFIED SignalError, RunProgram, ReturnFromProgram, CallConditionProc, Resume,
+    Signal, CallersModule, StartTraps, SetEventQueue, ControlEvent, EventsEnabled, EventsSignalled,
+    FlushEvents, NextEvent, CallEventProc,
+    CallNameProc, CallInfoProc, CallFoundProc,
+    CallPlainProc, CallHelpProc, CommandProc, CallCommandProc, SetProcDebug;
+
+(* Acorn: 0BB54 *)
+PROCEDURE SignalError (Error : INTEGER; NumberOfDoubles : CARDINAL);
+
+(* Runs a program, and returns when it ends or is stopped. Acorn: 0B9D3 *)
+PROCEDURE RunProgram (Entry : CARDINAL; ProgramName, FileName, Arguments : ARRAY OF CHAR) : INTEGER;
+
+(* Calls a condition handler on a stack of its own. Acorn: 0BBE1 *)
+PROCEDURE CallConditionProc (Proc : ConditionHandlerType; Action : TypeCode; Parameter : INTEGER;
+                             CurrentEnv, ExceptEnv : UsersEnvironmentPTR) : INTEGER;
+
+(* Ends the program that RunProgram runs. This doesn't return. Acorn: 0BACB *)
+PROCEDURE ReturnFromProgram (Result : INTEGER);
+
+(* Goes on with a program at another place. This doesn't return. Acorn: 0BAF8 *)
+PROCEDURE Resume (Env : UsersEnvironmentPTR);
+
+(* Signals an error to the program's condition handlers. Acorn: 0BB87 *)
+PROCEDURE Signal (Cause : INTEGER; Buffer : ADDRESS);
+
+(* The module that called the procedure that calls this. Acorn: 0B8D4 *)
+PROCEDURE CallersModule () : PointerToModuleRecord;
+
+(* Acorn: 0B87E *)
+PROCEDURE StartTraps;
+
+(* Acorn: 0BC96 *)
+PROCEDURE SetEventQueue (Queue : ADDRESS; Words : CARDINAL);
+
+(* The status is 0 for off, 1 for on, or 2 for signalled as an error. Acorn: 0BCB1 *)
+PROCEDURE ControlEvent (Event : CARDINAL; Status : CARDINAL);
+
+(* The events that are on, with a bit for each. Acorn: 0BCF3 *)
+PROCEDURE EventsEnabled () : BITSET;
+
+(* Those that are signalled. Acorn: 0BCFE *)
+PROCEDURE EventsSignalled () : BITSET;
+
+(* Forgets those that have happened. Acorn: 0BD09 *)
+PROCEDURE FlushEvents (Events : BITSET);
+
+(* Waits for an event, and returns its number. Acorn: 0BD15 *)
+PROCEDURE NextEvent (VAR A, X, Y : CARDINAL; Env : UsersEnvironmentPTR) : CARDINAL;
+
+(* Calls a program's procedure for an event. Acorn: 0BD2D *)
+PROCEDURE CallEventProc (Proc : UserEventHandler; A, X, Y : CARDINAL; Handle : CARDINAL;
+                         Env : UsersEnvironmentPTR);
+
+(* Calls a program's procedure for the name of a file. Acorn: 0B93C *)
+PROCEDURE CallNameProc (Proc : ProcessProc; Name : ARRAY OF CHAR; Arg : WORD) : INTEGER;
+
+(* The same, with information about the file.
+
+   FAULT: this takes 16 bytes of parameters off the stack, but there are 20. The next EXIT of a
+   procedure puts that right. Acorn: 0B988 *)
+PROCEDURE CallInfoProc (Proc : InfoProc; Name : ARRAY OF CHAR; VAR Info : InfoRec;
+                        Arg : WORD) : INTEGER;
+
+(* Another name for the same procedure. File's links show that it has two. Acorn: 0B988 *)
+PROCEDURE CallFoundProc (Proc : InfoProc; Name : ARRAY OF CHAR; VAR Info : InfoRec;
+                         Arg : WORD) : INTEGER;
+
+(* Another name for CallNameProc, for the same reason. Acorn: 0B93C *)
+PROCEDURE CallPlainProc (Proc : ProcessProc; Name : ARRAY OF CHAR; Arg : WORD) : INTEGER;
+
+(* Calls the procedure that a program gives for writing its help. Acorn: 0B8FF *)
+PROCEDURE CallHelpProc (Proc : PROC);
+
+TYPE
+    CommandProc = PROCEDURE (VAR INTEGER, ADDRESS, ARRAY OF CHAR, ARRAY OF CHAR, ARRAY OF CHAR,
+                             ARRAY OF CHAR) : INTEGER;
+
+(* Runs a command file like a program: if the program is ended, that comes back to here.
+   Acorn: 0BA99 *)
+PROCEDURE CallCommandProc (Proc : CommandProc; VAR Result : INTEGER; Information : ADDRESS;
+                           FileName, ProcedureName, ProgramName, ArgumentString : ARRAY OF CHAR) :
+                           INTEGER;
+
+(* How much is reported of the calls that programs make. Acorn: 0B8E3 *)
+PROCEDURE SetProcDebug (Level : CARDINAL);
+
+END TrapHandler.
