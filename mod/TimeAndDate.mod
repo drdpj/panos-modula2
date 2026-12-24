@@ -504,7 +504,7 @@ BEGIN
 END IsSet;
 
 (* Makes a time stamp from the parts of a time. The year is from 1900, or has two digits: see
-   Time_FullYear. The name is ours. Acorn: 0169B *)
+   FullYear. The name is ours. Acorn: 0169B *)
 PROCEDURE BinaryTimeOfParts (VAR ts : TimeStamp;
                              year, month, day, hour, minute, second, hundredth : CARDINAL) :
                                  INTEGER;
