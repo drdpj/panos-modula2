@@ -268,7 +268,7 @@ BEGIN
     END;
     IF NOT PanosNames THEN
         RETURN 0
-    ELSIF (result = -1) OR (LengthC (path) - length > 5) THEN
+    ELSIF (result = -1) OR (INTEGER (LengthC (path) - length) > 5) THEN
         RETURN FileErrorAbout (EmbeddedSpecialCharacter, path)
     ELSE
         RETURN result
