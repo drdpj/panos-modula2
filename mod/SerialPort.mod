@@ -23,11 +23,11 @@ PROCEDURE SerialDriver (operation : DeviceOperation; name, data : ARRAY OF CHAR;
                         interface : DevInterfaceP) : INTEGER;
 VAR
     result : INTEGER;
-    v8 : CARDINAL;
+    place : CARDINAL;
 BEGIN
     result := 0;
-    v8 := 0;
-    IF FindC (name, "#", v8) THEN
+    place := 0;
+    IF FindC (name, "#", place) THEN
         RETURN FileErrorAbout (BadFSName, name)
     END;
     CASE operation OF
@@ -64,11 +64,11 @@ PROCEDURE SerialStream (stream : StreamBlockPtr; operation : StreamOperation; ar
 VAR
     i : CARDINAL;
     result : INTEGER;
-    r5 : INTEGER;
+    ignored : INTEGER;
     text : String;
-    r4 : String;
+    chip : String;
     capabilities : CapabilitiesPtr;
-    v28 : CARDINAL;
+    streams : CARDINAL;
     x : CARDINAL;
     y : CARDINAL;
     carry : BOOLEAN;
@@ -102,7 +102,7 @@ BEGIN
             END
     |   IORead :
             REPEAT
-                r5 := TKCALL (6, 145, 1)
+                ignored := TKCALL (6, 145, 1)
             UNTIL NOT (0 IN BITSET (REGISTER (8)));
             result := REGISTER (3)
     |   IOBlockRead :
@@ -111,7 +111,7 @@ BEGIN
                 text := String (argument);
                 WHILE (i < CARDINAL (Param)) AND (result >= 0) DO
                     REPEAT
-                        r5 := TKCALL (6, 145, 1)
+                        ignored := TKCALL (6, 145, 1)
                     UNTIL NOT (0 IN BITSET (REGISTER (8)));
                     text^ [i] := CHAR (REGISTER (3));
                     INC (i)
@@ -119,25 +119,25 @@ BEGIN
                 Param := WORD (i)
             END
     |   IOWrite :
-            r5 := TKCALL (6, 3, 7);
-            v28 := REGISTER (2);
-            r5 := TKCALL (1, argument);
-            IOSupport.OSByte (3, v28)
+            ignored := TKCALL (6, 3, 7);
+            streams := REGISTER (2);
+            ignored := TKCALL (1, argument);
+            IOSupport.OSByte (3, streams)
     |   IOBlockWrite :
-            r5 := TKCALL (6, 3, 7);
-            v28 := REGISTER (2);
-            r4 := String(-16);
+            ignored := TKCALL (6, 3, 7);
+            streams := REGISTER (2);
+            chip := String(-16);
             WITH stream^ DO
                 i := 0;
                 text := String (argument);
                 WHILE i < CARDINAL (Param) DO
                     REPEAT
-                    UNTIL 6 IN BITSET (r4^ [0]);
-                    r4^ [2] := text^ [i];
+                    UNTIL 6 IN BITSET (chip^ [0]);
+                    chip^ [2] := text^ [i];
                     INC (i)
                 END
             END;
-            IOSupport.OSByte (3, v28)
+            IOSupport.OSByte (3, streams)
     |   IOBytesOutstanding :
             WITH stream^ DO
                 IF stream^.OpenMode = OpenOut THEN
