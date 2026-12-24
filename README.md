@@ -66,7 +66,7 @@ The result is `$.P14._rif.PanData`. To start from it, put it in the place of `$.
 
 **What counts is Acorn's own Panos**, in Beebium: `tools/m2.py` compiles there, one freshly started machine for each module. With `M2_QUICK=1` it uses our Panos, which is much faster and has given the same object files.
 
-- **Memory.** A BBC Micro's 32016 has 1 MB at most, and that is too little for the largest modules. The whole build has been done with 8 MB. With 2 MB, the largest modules compile by themselves, but the whole build from the command file failed. The Cambridge Workstation had 4. Beebium has no such setting yet ([rob-smallshire/beebium#385](https://github.com/rob-smallshire/beebium/issues/385)), so `BEEBIUM_SERVER` names a copy of it that has been changed.
+- **Memory.** A BBC Micro's 32016 has 1 MB at most, and that is too little for the largest modules. With 2 MB, the whole build works. The Cambridge Workstation had 4. Beebium has no such setting yet ([rob-smallshire/beebium#385](https://github.com/rob-smallshire/beebium/issues/385)), so `BEEBIUM_SERVER` names a copy of it that has been changed.
 - **The compiler is older than Panos 1.4.** It is of October 1985, and Panos 1.4 of February 1986. Panos shows that Acorn had a later one by then, so `tools/newer_compiler.py` makes a copy with four changes. All the modules that were identical before still are.
   - *Labels*: room for 2000 and not 1000. Without this, `HostFiles` stops with "Label table overflow".
   - *Links*: if a procedure passes on a `VAR` parameter of the procedure outside it to one beside it, the old one leaves out the static link. The new one gives the instruction that Panos 1.4 has.
