@@ -135,42 +135,42 @@ END IsValid;
 PROCEDURE FindKeyword (word : String; keywords : KeywordP; VAR keyword : KeywordP;
                        VAR error : INTEGER) : BOOLEAN;
 VAR
-    v4 : ErrorProc;
-    r7 : KeywordP;
-    r5 : KeywordP;
+    errorProc : ErrorProc;
+    candidate : KeywordP;
+    short : KeywordP;
 
     (* Compares a word with each of a keyword's names. There is a '=' between them. Acorn: 0E694
        *)
     PROCEDURE MatchNames (names, word : String; start : CARDINAL) : Match;
     VAR
-                v4 : CARDINAL;
+                nameEnd : CARDINAL;
                 i : CARDINAL;
                 j : CARDINAL;
-                v16 : CARDINAL;
-                v20 : CARDINAL;
-                r4 : CARDINAL;
+                end : CARDINAL;
+                namesLength : CARDINAL;
+                wordLength : CARDINAL;
     BEGIN
                 i := 0;
-                v4 := 0;
-                v20 := LengthS (names);
-                r4 := LengthS (word);
-                WHILE v4 < v20 DO
-                    i := v4;
-                    IF FindS (names, "=", v4) THEN
-                        v16 := v4
+                nameEnd := 0;
+                namesLength := LengthS (names);
+                wordLength := LengthS (word);
+                WHILE nameEnd < namesLength DO
+                    i := nameEnd;
+                    IF FindS (names, "=", nameEnd) THEN
+                        end := nameEnd
                     ELSE
-                        v16 := v20;
-                        v4 := v20
+                        end := namesLength;
+                        nameEnd := namesLength
                     END;
                     j := start;
                     LOOP
-                        IF i >= v16 THEN
-                            IF j = r4 THEN
+                        IF i >= end THEN
+                            IF j = wordLength THEN
                                 RETURN WholeName
                             END;
                             EXIT
                         ELSE
-                            IF j >= r4 THEN
+                            IF j >= wordLength THEN
                                 IF names^ [i] >= "a" THEN
                                     RETURN ShortName
                                 ELSE
@@ -185,36 +185,36 @@ VAR
                             END
                         END
                     END;
-                    INC (v4)
+                    INC (nameEnd)
                 END;
                 RETURN NoName
     END MatchNames;
 
 BEGIN
-    v4 := ErrorProc (UserError);
-    r5 := NIL;
-    r7 := keywords;
-    WHILE r7 # NIL DO
-        CASE MatchNames (r7^.Names, word, 0) OF
+    errorProc := ErrorProc (UserError);
+    short := NIL;
+    candidate := keywords;
+    WHILE candidate # NIL DO
+        CASE MatchNames (candidate^.Names, word, 0) OF
             WholeName :
-                keyword := r7;
+                keyword := candidate;
                 RETURN TRUE
         |   ShortName :
-                IF r5 = NIL THEN
-                    r5 := r7
+                IF short = NIL THEN
+                    short := candidate
                 ELSE
-                    error := v4 (37, word, LengthS (word));
+                    error := errorProc (37, word, LengthS (word));
                     RETURN FALSE
                 END
         |   NoName :
         END;
-        r7 := r7^.Next
+        candidate := candidate^.Next
     END;
-    IF r5 # NIL THEN
-        keyword := r5;
+    IF short # NIL THEN
+        keyword := short;
         RETURN TRUE
     ELSE
-        error := v4 (4, word, LengthS (word));
+        error := errorProc (4, word, LengthS (word));
         RETURN FALSE
     END
 END FindKeyword;
@@ -224,20 +224,20 @@ PROCEDURE FindArgument (arguments : DecodedInformation; name : ARRAY OF CHAR; ty
     ArgumentTypeSet;
                         VAR keyword : KeywordP) : INTEGER;
 VAR
-    v4 : INTEGER;
-    big44 : ArgumentName;
+    error : INTEGER;
+    copy : ArgumentName;
 BEGIN
     IF NOT IsValid (arguments) THEN
         RETURN KeyError (0, "")
     END;
-    CopyCC (name, big44);
-    IF FindKeyword (ADR (big44 [0]), arguments^.Keywords, keyword, v4) THEN
+    CopyCC (name, copy);
+    IF FindKeyword (ADR (copy [0]), arguments^.Keywords, keyword, error) THEN
         IF keyword^.Type IN types THEN
             RETURN 0
         END;
         RETURN KeyError (1, "")
     END;
-    RETURN v4
+    RETURN error
 END FindArgument;
 
 (* Gets a value. If it is one that was wrong, returns its error, with the information that was
@@ -246,20 +246,20 @@ PROCEDURE GetValue (arguments : DecodedInformation; VAR name : ARRAY OF CHAR; in
                     types : ArgumentTypeSet; VAR value : ValueR;
                     VAR information : InfoRec) : INTEGER;
 VAR
-    v4 : KeywordP;
+    keyword : KeywordP;
     result : INTEGER;
 BEGIN
-    result := FindArgument (arguments, name, types, v4);
+    result := FindArgument (arguments, name, types, keyword);
     IF result = 0 THEN
         IF index = 0 THEN
             RETURN KeyError (3, "")
         END;
-        IF index > v4^.Quantity THEN
+        IF index > keyword^.Quantity THEN
             RETURN KeyError (2, "")
         ELSE
-            value := v4^.Values.Array^ [index - 1];
-            IF v4^.Type = FileType THEN
-                information := v4^.Values.Files^ [index - 1]
+            value := keyword^.Values.Array^ [index - 1];
+            IF keyword^.Type = FileType THEN
+                information := keyword^.Values.Files^ [index - 1]
             END;
             RETURN value.Error
         END
@@ -318,15 +318,15 @@ END SetErrorWithText;
 (* The same, for a message that has a word in it. Acorn: 0E964 *)
 PROCEDURE SetErrorWithString (code : CARDINAL; string : String);
 VAR
-    v4 : ErrorProc;
+    errorProc : ErrorProc;
 BEGIN
     IF Ok () THEN
         IF WhoseText = ArgumentKeyFacility THEN
-            v4 := ErrorProc (KeyError)
+            errorProc := ErrorProc (KeyError)
         ELSE
-            v4 := ErrorProc (UserError)
+            errorProc := ErrorProc (UserError)
         END;
-        FirstError := v4 (code, ADR (string^ [0]), LengthS (string))
+        FirstError := errorProc (code, ADR (string^ [0]), LengthS (string))
     END
 END SetErrorWithString;
 
@@ -339,15 +339,15 @@ END SetError;
 (* Turns a string into a number. A wrong one is an error. Acorn: 0E9AD *)
 PROCEDURE TakeNumber (VAR number : CARDINAL; string : String);
 VAR
-    v4 : InformationProc;
-    v8 : ConvertProc;
-    r6 : INTEGER;
+    setInformation : InformationProc;
+    convert : ConvertProc;
+    result : INTEGER;
 BEGIN
-    v8 := ConvertProc (StringToCardinal);
-    r6 := v8 (ADR (number), string, LengthS (string));
-    IF (r6 < 0) AND Ok () THEN
-        v4 := InformationProc (SetErrorInformation);
-        FirstError := v4 (r6, string, LengthS (string))
+    convert := ConvertProc (StringToCardinal);
+    result := convert (ADR (number), string, LengthS (string));
+    IF (result < 0) AND Ok () THEN
+        setInformation := InformationProc (SetErrorInformation);
+        FirstError := setInformation (result, string, LengthS (string))
     END
 END TakeNumber;
 
@@ -362,13 +362,13 @@ END Select;
 (* Acorn: 0EA08 *)
 PROCEDURE ExtractFrom (text : ARRAY OF CHAR; start, end : CARDINAL) : String;
 VAR
-    v4 : String;
-    r7 : String;
+    whole : String;
+    part : String;
 BEGIN
-    v4 := CopyCS (text);
-    r7 := ExtractSS (v4, start, end);
-    DisposeString (v4);
-    RETURN r7
+    whole := CopyCS (text);
+    part := ExtractSS (whole, start, end);
+    DisposeString (whole);
+    RETURN part
 END ExtractFrom;
 
 (* Takes the next character. Acorn: 0EA2D *)
@@ -448,13 +448,13 @@ END SkipSpace;
 (* Is this one of the characters that end a word? A ' ' stands for any space. Acorn: 0EB18 *)
 PROCEDURE IsEnding (endings : ARRAY OF CHAR; c : CHAR) : BOOLEAN;
 VAR
-    v4 : CARDINAL;
+    place : CARDINAL;
 BEGIN
-    v4 := 0;
+    place := 0;
     IF In (c, Spaces) THEN
         c := " "
     END;
-    RETURN FindC (endings, c, v4)
+    RETURN FindC (endings, c, place)
 END IsEnding;
 
 (* Allocates a record. If there is no room, sets the address to NIL and remembers the error, even
@@ -547,11 +547,11 @@ END ReadName;
 (* Reads the options of a keyword, and an extension. Returns FALSE after an error. Acorn: 0ED82 *)
 PROCEDURE ParseOptions (VAR keyword : KeywordR) : BOOLEAN;
 VAR
-    v4 : CHAR;
-    r6 : OptionSet;
-    v12 : Option;
-    r5 : BOOLEAN;
-    r4 : OptionSet;
+    ch : CHAR;
+    options : OptionSet;
+    option : Option;
+    hasType : BOOLEAN;
+    types : OptionSet;
 
     (* Reads the rest of an option that begins with this character.  FAULT: the string with a
        quantity isn't given back.  FAULT: this should also find "/R/3", which can't have more than
@@ -559,14 +559,14 @@ VAR
        Acorn: 0ECAD *)
     PROCEDURE ReadOption (c : CHAR; VAR option : Option; VAR keyword : KeywordR) : BOOLEAN;
     VAR
-                v4 : CARDINAL;
-                v8 : CARDINAL;
+                place : CARDINAL;
+                quantity : CARDINAL;
                 unused : CARDINAL;
                 text : String;
     BEGIN
-                v4 := 0;
-                IF FindC ("AKPNSICBELR", c, v4) THEN
-                    option := VAL (Option, v4)
+                place := 0;
+                IF FindC ("AKPNSICBELR", c, place) THEN
+                    option := VAL (Option, place)
                 ELSIF c = "?" THEN
                     option := OptionQuantity;
                     keyword.Parsing.MaximumQuantity := 10000
@@ -580,19 +580,19 @@ VAR
                     END;
                     Back;
                     IF ReadWord (TRUE, "/, [", text) THEN
-                        TakeNumber (v8, text)
+                        TakeNumber (quantity, text)
                     ELSE
                         SetError (10)
                     END;
                     IF NOT Ok () THEN
-                        v8 := 1
+                        quantity := 1
                     END;
                     WITH keyword.Parsing DO
-                        IF v8 > 10000 THEN
+                        IF quantity > 10000 THEN
                             SetError (11);
-                            v8 := 1
+                            quantity := 1
                         END;
-                        MaximumQuantity := v8
+                        MaximumQuantity := quantity
                     END;
                     Back;
                     IF (keyword.Type = RestType) AND (keyword.Parsing.MaximumQuantity # 1) THEN
@@ -605,20 +605,20 @@ VAR
     END ReadOption;
 
 BEGIN
-    r6 := OptionSet{};
-    r5 := FALSE;
-    WHILE Ok () AND Next (v4) AND (v4 = "/") DO
-        IF NextCapital (v4) THEN
-            IF ReadOption (v4, v12, keyword) THEN
-                IF v12 IN r6 THEN
+    options := OptionSet{};
+    hasType := FALSE;
+    WHILE Ok () AND Next (ch) AND (ch = "/") DO
+        IF NextCapital (ch) THEN
+            IF ReadOption (ch, option, keyword) THEN
+                IF option IN options THEN
                     SetError (15)
                 ELSE
-                    INCL (r6, v12);
-                    IF v12 IN OptionSet{OptionI, OptionC, OptionB, OptionE, OptionL, OptionR} THEN
-                        IF r5 THEN
+                    INCL (options, option);
+                    IF option IN OptionSet{OptionI, OptionC, OptionB, OptionE, OptionL, OptionR} THEN
+                        IF hasType THEN
                             SetError (9)
                         ELSE
-                            r5 := TRUE
+                            hasType := TRUE
                         END
                     END
                 END
@@ -628,40 +628,40 @@ BEGIN
         END
     END;
     Back;
-    r4 := r6 * OptionSet{OptionI, OptionC, OptionB, OptionE, OptionL, OptionR};
+    types := options * OptionSet{OptionI, OptionC, OptionB, OptionE, OptionL, OptionR};
     WITH keyword DO
-        IF OptionS IN r6 THEN
-            r6 := r6 + OptionSet{OptionN};
+        IF OptionS IN options THEN
+            options := options + OptionSet{OptionN};
             keyword.Parsing.MaximumQuantity := 0;
             keyword.Parsing.ExactQuantityRequired := TRUE
         END;
-        IF OptionN IN r6 THEN
-            r6 := r6 + OptionSet{OptionP}
+        IF OptionN IN options THEN
+            options := options + OptionSet{OptionP}
         END;
-        IF OptionP IN r6 THEN
-            r6 := r6 + OptionSet{OptionK}
+        IF OptionP IN options THEN
+            options := options + OptionSet{OptionK}
         END;
-        Parsing.KeywordNeeded := OptionK IN r6;
-        Parsing.PresenceMatters := OptionP IN r6;
-        Parsing.CanHaveNo := OptionN IN r6;
-        IF OptionA IN r6 THEN
+        Parsing.KeywordNeeded := OptionK IN options;
+        Parsing.PresenceMatters := OptionP IN options;
+        Parsing.CanHaveNo := OptionN IN options;
+        IF OptionA IN options THEN
             Parsing.MinimumQuantity := 1
         END;
         IF Parsing.MaximumQuantity = 0 THEN
             Type := StateType
-        ELSIF OptionI IN r4 THEN
+        ELSIF OptionI IN types THEN
             Type := IntegerType
-        ELSIF OptionC IN r4 THEN
+        ELSIF OptionC IN types THEN
             Type := CardinalType
-        ELSIF OptionB IN r4 THEN
+        ELSIF OptionB IN types THEN
             Type := BooleanType
-        ELSIF OptionE IN r4 THEN
+        ELSIF OptionE IN types THEN
             Type := FileType;
-            IF Peek (v4) AND (v4 = "-") AND ReadWord (TRUE, "/, [", Parsing.Extension) THEN
+            IF Peek (ch) AND (ch = "-") AND ReadWord (TRUE, "/, [", Parsing.Extension) THEN
             END
-        ELSIF OptionL IN r4 THEN
+        ELSIF OptionL IN types THEN
             Type := LiteralType
-        ELSIF OptionR IN r4 THEN
+        ELSIF OptionR IN types THEN
             Type := RestType
         END
     END;
@@ -674,20 +674,20 @@ END ParseOptions;
 PROCEDURE AddFromString (VAR keyword : KeywordR; VAR string : String);
 VAR
     result : INTEGER;
-    big8 : ValueR;
-    big28 : InfoRec;
+    value : ValueR;
+    noFile : InfoRec;
     buffer : ARRAY [0..255] OF CHAR;
-    v20 : CARDINAL;
+    length : CARDINAL;
     text : String;
 BEGIN
-    big8.Error := 0;
+    value.Error := 0;
     CASE keyword.Type OF
         BooleanType :
-            big8.Error := StringToBoolean (big8.BooleanValue, string^)
+            value.Error := StringToBoolean (value.BooleanValue, string^)
     |   IntegerType :
-            big8.Error := StringToInteger (big8.IntegerValue, string^)
+            value.Error := StringToInteger (value.IntegerValue, string^)
     |   CardinalType :
-            big8.Error := StringToCardinal (big8.CardinalValue, string^)
+            value.Error := StringToCardinal (value.CardinalValue, string^)
     |   FileType :
             IF (keyword.Parsing.Extension = NIL) OR IsEnding (string^, "-") THEN
                 text := string;
@@ -709,37 +709,37 @@ BEGIN
                         result := UserError (41, buffer)
                     END
                 END;
-                big8.StringValue := CopyCS (buffer);
-                big8.Error := result
+                value.StringValue := CopyCS (buffer);
+                value.Error := result
             END
     |   RestType .. StringType :
-            big8.StringValue := string;
+            value.StringValue := string;
             string := NIL
     END;
     DisposeString (string);
     IF Ok () THEN
-        IF big8.Error < 0 THEN
-            IF GetErrorInformation (buffer, v20, big8.Error) < 0 THEN
+        IF value.Error < 0 THEN
+            IF GetErrorInformation (buffer, length, value.Error) < 0 THEN
             END;
             IF keyword.Type IN ArgumentTypeSet{FileType, RestType, LiteralType, StringType} THEN
-                DisposeString (big8.StringValue)
+                DisposeString (value.StringValue)
             END;
-            big8.StringValue := CopyCS (buffer)
+            value.StringValue := CopyCS (buffer)
         END;
-        AddValue (keyword, big8, big28)
+        AddValue (keyword, value, noFile)
     END
 END AddFromString;
 
 (* Adds one of the files that a pattern matches. Acorn: 0F081 *)
 PROCEDURE AddFile (name : ARRAY OF CHAR; information : InfoRec; argument : WORD) : INTEGER;
 VAR
-    big8 : ValueR;
+    value : ValueR;
     keyword : KeywordP;
 BEGIN
     keyword := KeywordP (argument);
-    big8.Error := 0;
-    big8.StringValue := CopyCS (name);
-    AddValue (keyword^, big8, information);
+    value.Error := 0;
+    value.StringValue := CopyCS (name);
+    AddValue (keyword^, value, information);
     RETURN FirstError
 END AddFile;
 
@@ -748,7 +748,7 @@ END AddFile;
    FAULT: if a default was there, its string isn't given back. Acorn: 0F0C4 *)
 PROCEDURE AddValue (VAR keyword : KeywordR; value : ValueR; VAR information : InfoRec);
 VAR
-    v4 : FilesPtr;
+    files : FilesPtr;
 BEGIN
     IF keyword.Parsing.NextArgumentIndex >= keyword.Quantity THEN
         keyword.Quantity := keyword.Parsing.NextArgumentIndex + 1
@@ -762,7 +762,7 @@ BEGIN
         IF NOT Ok () THEN
         ELSE
             keyword.Values.Array^ [keyword.Parsing.NextArgumentIndex] := value;
-            v4 := keyword.Values.Files;
+            files := keyword.Values.Files;
             IF keyword.Type = FileType THEN
                 keyword.Values.Files^ [keyword.Parsing.NextArgumentIndex] := information
             END;
@@ -776,42 +776,42 @@ END AddValue;
    FAULT: if there is room for only one of the two arrays, that one is lost. Acorn: 0F14B *)
 PROCEDURE Grow (VAR keyword : KeywordR);
 VAR
-    v4 : ValuesPtr;
-    v8 : FilesPtr;
+    newArray : ValuesPtr;
+    newFiles : FilesPtr;
     i : CARDINAL;
-    r5 : CARDINAL;
+    newSize : CARDINAL;
 BEGIN
     WITH keyword.Values DO
         IF Size = 0 THEN
-            r5 := 1
+            newSize := 1
         ELSE
-            r5 := Size + 4
+            newSize := Size + 4
         END;
-        New (v4, r5 * 8);
+        New (newArray, newSize * 8);
         IF Ok () AND (keyword.Type = FileType) THEN
-            New (v8, r5 * 28)
+            New (newFiles, newSize * 28)
         END;
         IF NOT Ok () THEN
         ELSE
             i := 0;
-            WHILE i < r5 DO
-                v4^ [i].StringValue := NIL;
+            WHILE i < newSize DO
+                newArray^ [i].StringValue := NIL;
                 INC (i)
             END;
             i := 0;
             WHILE i < Size DO
-                v4^ [i] := Array^ [i];
+                newArray^ [i] := Array^ [i];
                 IF keyword.Type = FileType THEN
-                    v8^ [i] := Files^ [i]
+                    newFiles^ [i] := Files^ [i]
                 END;
                 INC (i)
             END;
             Dispose (Array);
-            Array := v4;
-            Size := r5;
+            Array := newArray;
+            Size := newSize;
             IF keyword.Type = FileType THEN
                 Dispose (Files);
-                Files := v8
+                Files := newFiles
             END
         END
     END
@@ -822,14 +822,14 @@ END Grow;
 PROCEDURE RemoveValues (VAR keyword : KeywordR);
 VAR
     i : CARDINAL;
-    r4 : BOOLEAN;
+    isText : BOOLEAN;
 BEGIN
     WITH keyword DO
-        r4 := Type IN ArgumentTypeSet {FileType, RestType, LiteralType, StringType};
+        isText := Type IN ArgumentTypeSet {FileType, RestType, LiteralType, StringType};
         i := 0;
         WHILE i < Values.Size DO
             WITH Values.Array^ [i] DO
-                IF r4 OR (Error < 0) THEN
+                IF isText OR (Error < 0) THEN
                     DisposeString (StringValue)
                 END
             END;
@@ -899,21 +899,21 @@ END AddKeyword;
 PROCEDURE Decode (VAR arguments : DecodedInformation; VAR keys, text : ARRAY OF CHAR) : INTEGER;
 VAR
     decoded : DecodedInformation;
-    v8 : INTEGER;
+    ignored : INTEGER;
 
     (* Reads a whole key string. Returns FALSE after an error.  FAULT: after an error in a
        keyword, its names, and its values if it was the options that were wrong, are lost.
        Acorn: 0F325 *)
     PROCEDURE ParseKeys () : BOOLEAN;
     VAR
-                big68 : KeywordR;
+                keyword : KeywordR;
                 ch : CHAR;
     BEGIN
                 WhoseText := ArgumentKeyFacility;
                 Select (keys);
                 SkipSpace;
                 REPEAT
-                    WITH big68 DO
+                    WITH keyword DO
                         Next := NIL;
                         Names := NIL;
                         Quantity := 0;
@@ -936,11 +936,11 @@ VAR
                             NextArgumentIndex := 0
                         END
                     END;
-                    IF ReadName (big68) AND ParseOptions (big68) THEN
-                        IF ParseDefaults (big68) THEN
-                            AddKeyword (decoded, big68)
+                    IF ReadName (keyword) AND ParseOptions (keyword) THEN
+                        IF ParseDefaults (keyword) THEN
+                            AddKeyword (decoded, keyword)
                         ELSE
-                            RemoveValues (big68)
+                            RemoveValues (keyword)
                         END
                     END;
                     IF Next (ch) AND (ch # ",") AND NOT In (ch, Spaces) THEN
@@ -962,8 +962,8 @@ VAR
                 word : String;
                 keyword : KeywordP;
                 next : KeywordP;
-                v20 : CHAR;
-                r7 : BOOLEAN;
+                ch : CHAR;
+                afterComma : BOOLEAN;
 
         (* Finds the keyword that a word names, which can have "no" in front. If "mark" is TRUE,
            the keyword is marked as given.  FAULT: every keyword can have "no", and not only those
@@ -971,10 +971,10 @@ VAR
         PROCEDURE Find (word : String; mark : BOOLEAN; VAR keyword : KeywordP; VAR error :
             INTEGER) : BOOLEAN;
         VAR
-                            v4 : INTEGER;
-                            v8 : INTEGER;
+                            error2 : INTEGER;
+                            error1 : INTEGER;
         BEGIN
-                            IF FindKeyword (word, decoded^.Keywords, keyword, v8) THEN
+                            IF FindKeyword (word, decoded^.Keywords, keyword, error1) THEN
                                 IF mark THEN
                                     keyword^.Present := TRUE;
                                     keyword^.State := TRUE
@@ -983,7 +983,7 @@ VAR
                             END;
                             IF (CapitalCh (word^ [0]) = "N") AND (CapitalCh (word^ [1]) = "O") AND
                                 FindKeyword
-                                (String (CARDINAL (word) + 2), decoded^.Keywords, keyword, v4)
+                                (String (CARDINAL (word) + 2), decoded^.Keywords, keyword, error2)
                                     THEN
                                 IF mark THEN
                                     keyword^.Present := TRUE;
@@ -991,7 +991,7 @@ VAR
                                 END;
                                 RETURN TRUE
                             END;
-                            error := v8;
+                            error := error1;
                             RETURN FALSE
         END Find;
 
@@ -999,13 +999,13 @@ VAR
            there isn't given back. Acorn: 0F499 *)
         PROCEDURE TakeText (type : TypeOfArgument; VAR text : String);
         VAR
-                            v4 : KeywordP;
-                            r7 : CARDINAL;
-                            v12 : String;
-                            r6 : CARDINAL;
-                            v20 : INTEGER;
+                            named : KeywordP;
+                            words : CARDINAL;
+                            word : String;
+                            end : CARDINAL;
+                            error : INTEGER;
                             ch : CHAR;
-                            r5 : BOOLEAN;
+                            quoted : BOOLEAN;
         BEGIN
                             IF type = RestType THEN
                                 text := ExtractSS (Characters, start, TextLength);
@@ -1014,38 +1014,38 @@ VAR
                                 Offset := start;
                                 SkipSpace;
                                 start := Offset;
-                                r5 := FALSE;
-                                r7 := 0;
-                                v12 := NIL;
+                                quoted := FALSE;
+                                words := 0;
+                                word := NIL;
                                 LOOP
-                                    DisposeString (v12);
-                                    r6 := Offset;
+                                    DisposeString (word);
+                                    end := Offset;
                                     SkipSpace;
                                     IF Next (ch) THEN
-                                    INC (r7);
+                                    INC (words);
                                     IF ch = "-" THEN
-                                        IF ReadWord (TRUE, "  ", v12) AND Find (v12, FALSE, v4,
-                                            v20) THEN
-                                            Offset := r6;
-                                            DEC (r7);
+                                        IF ReadWord (TRUE, "  ", word) AND Find (word, FALSE, named,
+                                            error) THEN
+                                            Offset := end;
+                                            DEC (words);
                                             EXIT
                                         END
                                     ELSIF (ch = "'") OR (ch = '"') THEN
                                         Back;
-                                        IF ReadWord (TRUE, "  ", v12) THEN
-                                            r5 := Quoted
+                                        IF ReadWord (TRUE, "  ", word) THEN
+                                            quoted := Quoted
                                         END
                                     END
                                     ELSE
                                         EXIT
                                     END
                                 END;
-                                DisposeString (v12);
-                                IF r5 AND (r7 = 1) THEN
+                                DisposeString (word);
+                                IF quoted AND (words = 1) THEN
                                     INC (start);
-                                    DEC (r6)
+                                    DEC (end)
                                 END;
-                                text := ExtractSS (Characters, start, r6)
+                                text := ExtractSS (Characters, start, end)
                             END
         END TakeText;
 
@@ -1056,9 +1056,9 @@ VAR
         PROCEDURE TakeKeyword (report : BOOLEAN) : BOOLEAN;
         VAR
                             text : String;
-                            v8 : INTEGER;
+                            error : INTEGER;
                             ch : CHAR;
-                            r7 : CARDINAL;
+                            before : CARDINAL;
         BEGIN
                             IF Quoted THEN
                                 RETURN FALSE
@@ -1067,7 +1067,7 @@ VAR
                             IF text = NIL THEN
                                 RETURN FALSE
                             END;
-                            IF Find (text, TRUE, keyword, v8) THEN
+                            IF Find (text, TRUE, keyword, error) THEN
                                 start := Offset;
                                 IF keyword^.Type IN ArgumentTypeSet {RestType, LiteralType} THEN
                                     DisposeString (text);
@@ -1081,15 +1081,15 @@ VAR
                                 END;
                                 DisposeString (word);
                                 SkipSpace;
-                                r7 := Offset;
+                                before := Offset;
                                 SkipSpace;
                                 IF Next (ch) AND (ch = "-") AND Peek (ch) AND (("0" > ch) OR (ch >
                                     "9"))
                                     THEN
-                                    Offset := r7
+                                    Offset := before
                                 ELSIF keyword^.Parsing.NextArgumentIndex >=
                                     keyword^.Parsing.MaximumQuantity THEN
-                                    Offset := r7
+                                    Offset := before
                                 ELSE
                                     Back;
                                     IF ReadWord (TRUE, ", ", word) THEN
@@ -1106,7 +1106,7 @@ VAR
                             ELSE
                                 DisposeString (text);
                                 IF report THEN
-                                    FirstError := v8
+                                    FirstError := error
                                 END;
                                 RETURN FALSE
                             END
@@ -1144,21 +1144,21 @@ VAR
                 Select (text);
                 next := decoded^.Keywords;
                 SkipNamed (next);
-                IF Peek (v20) THEN
+                IF Peek (ch) THEN
                 END;
                 start := Offset;
                 word := NIL;
-                r7 := FALSE;
-                WHILE v20 # 0C DO
-                    IF NOT r7 THEN
+                afterComma := FALSE;
+                WHILE ch # 0C DO
+                    IF NOT afterComma THEN
                         keyword := next
                     END;
                     SkipSpace;
-                    IF Next (v20) AND (v20 = "-") AND Peek (v20) AND (("0" > v20) OR (v20 > "9"))
+                    IF Next (ch) AND (ch = "-") AND Peek (ch) AND (("0" > ch) OR (ch > "9"))
                         THEN
                         IF NOT ReadWord (TRUE, ", ", word) OR NOT TakeKeyword (TRUE) THEN
                             SetErrorWithString (30, word)
-                        ELSIF r7 THEN
+                        ELSIF afterComma THEN
                             SetError (38)
                         END
                     ELSE
@@ -1180,10 +1180,10 @@ VAR
                     DisposeString (word);
                     start := Offset;
                     SkipSpace;
-                    IF Next (v20) AND (v20 = ",") THEN
-                        r7 := TRUE
+                    IF Next (ch) AND (ch = ",") THEN
+                        afterComma := TRUE
                     ELSE
-                        r7 := FALSE;
+                        afterComma := FALSE;
                         IF keyword^.Parsing.KeywordNeeded THEN
                         ELSE
                             next := keyword^.Next;
@@ -1192,10 +1192,10 @@ VAR
                         Back
                     END;
                     SkipSpace;
-                    IF Peek (v20) THEN
+                    IF Peek (ch) THEN
                     END
                 END;
-                IF r7 THEN
+                IF afterComma THEN
                     SetErrorWithString (24, word)
                 END;
                 IF (next # NIL) AND (next^.Type = RestType) AND (start # Offset) THEN
@@ -1214,41 +1214,41 @@ VAR
        back. Acorn: 0F8AD *)
     PROCEDURE LookForHelp ();
     VAR
-                v4 : String;
-                v8 : KeywordP;
-                v12 : KeywordP;
-                v16 : KeywordP;
+                word : String;
+                keyword : KeywordP;
+                help : KeywordP;
+                identify : KeywordP;
                 ch : CHAR;
-                r7 : BOOLEAN;
-                v28 : INTEGER;
-                r6 : BOOLEAN;
-                r5 : CARDINAL;
+                wantsIdentity : BOOLEAN;
+                ignored : INTEGER;
+                wantsHelp : BOOLEAN;
+                kept : CARDINAL;
                 result : INTEGER;
-                v44 : CARDINAL;
-                v48 : INTEGER;
+                length : CARDINAL;
+                got : INTEGER;
                 buffer : ARRAY [0..255] OF CHAR;
     BEGIN
                 result := FirstError;
-                r5 := CARDINAL (FirstError) DIV 10000000H MOD 8;
-                IF (r5 >= 1) AND (r5 <= 5) THEN
-                    v48 := GetErrorInformation (buffer, v44, FirstError)
+                kept := CARDINAL (FirstError) DIV 10000000H MOD 8;
+                IF (kept >= 1) AND (kept <= 5) THEN
+                    got := GetErrorInformation (buffer, length, FirstError)
                 ELSE
-                    r5 := 0
+                    kept := 0
                 END;
-                r6 := FALSE;
-                r7 := FALSE;
+                wantsHelp := FALSE;
+                wantsIdentity := FALSE;
                 FirstError := 0;
-                v4 := CopyCS ("HELP");
-                IF NOT FindKeyword (v4, decoded^.Keywords, v12, v28) THEN
-                    v12 := NIL
+                word := CopyCS ("HELP");
+                IF NOT FindKeyword (word, decoded^.Keywords, help, ignored) THEN
+                    help := NIL
                 END;
-                DisposeString (v4);
-                v4 := CopyCS ("IDENTIFY");
-                IF NOT FindKeyword (v4, decoded^.Keywords, v16, v28) THEN
-                    v16 := NIL
+                DisposeString (word);
+                word := CopyCS ("IDENTIFY");
+                IF NOT FindKeyword (word, decoded^.Keywords, identify, ignored) THEN
+                    identify := NIL
                 END;
-                DisposeString (v4);
-                IF (v12 = NIL) AND (v16 = NIL) THEN
+                DisposeString (word);
+                IF (help = NIL) AND (identify = NIL) THEN
                 ELSE
                     Select (text);
                     REPEAT
@@ -1256,15 +1256,15 @@ VAR
                         IF Next (ch) AND (ch # "-") THEN
                             Back
                         END;
-                        IF ReadWord (TRUE, ", ", v4) THEN
-                            IF FindKeyword (v4, decoded^.Keywords, v8, v28) THEN
-                                IF v8 = v12 THEN
-                                    r6 := TRUE
-                                ELSIF v8 = v16 THEN
-                                    r7 := TRUE
+                        IF ReadWord (TRUE, ", ", word) THEN
+                            IF FindKeyword (word, decoded^.Keywords, keyword, ignored) THEN
+                                IF keyword = help THEN
+                                    wantsHelp := TRUE
+                                ELSIF keyword = identify THEN
+                                    wantsIdentity := TRUE
                                 END
                             END;
-                            DisposeString (v4)
+                            DisposeString (word)
                         END;
                         SkipSpace;
                         IF Next (ch) AND (ch = ",") THEN
@@ -1274,15 +1274,15 @@ VAR
                         END
                     UNTIL ch = 0C
                 END;
-                IF r6 THEN
-                    IF r7 THEN
+                IF wantsHelp THEN
+                    IF wantsIdentity THEN
                         FirstError := UserError (21, "")
                     ELSE
                         FirstError := UserError (31, "")
                     END
-                ELSIF r7 THEN
+                ELSIF wantsIdentity THEN
                     FirstError := UserError (32, "")
-                ELSIF (r5 # 0) AND (v48 >= 0) THEN
+                ELSIF (kept # 0) AND (got >= 0) THEN
                     FirstError := SetErrorInformation (result, buffer)
                 ELSE
                     FirstError := result
@@ -1293,20 +1293,20 @@ VAR
     PROCEDURE CountWrong (decoded : DecodedInformation) : INTEGER;
     VAR
                 i : CARDINAL;
-                r6 : KeywordP;
-                r5 : CARDINAL;
+                keyword : KeywordP;
+                wrong : CARDINAL;
     BEGIN
-                r5 := 0;
-                r6 := decoded^.Keywords;
-                WHILE r6 # NIL DO
-                    FOR i := 1 TO r6^.Quantity DO
-                        IF r6^.Values.Array^ [i - 1].Error < 0 THEN
-                            INC (r5)
+                wrong := 0;
+                keyword := decoded^.Keywords;
+                WHILE keyword # NIL DO
+                    FOR i := 1 TO keyword^.Quantity DO
+                        IF keyword^.Values.Array^ [i - 1].Error < 0 THEN
+                            INC (wrong)
                         END
                     END;
-                    r6 := r6^.Next
+                    keyword := keyword^.Next
                 END;
-                RETURN r5
+                RETURN wrong
     END CountWrong;
 
 BEGIN
@@ -1326,24 +1326,24 @@ BEGIN
             LookForHelp
         END
     END;
-    v8 := Forget (decoded);
+    ignored := Forget (decoded);
     RETURN FirstError
 END Decode;
 
 (* Gives back all that Decode made. Acorn: 0FAD0 *)
 PROCEDURE Forget (arguments : DecodedInformation) : INTEGER;
 VAR
-    v4 : KeywordP;
-    r7 : KeywordP;
+    keyword : KeywordP;
+    next : KeywordP;
 BEGIN
     IF IsValid (arguments) THEN
-        v4 := arguments^.Keywords;
-        WHILE v4 # NIL DO
-            DisposeString (v4^.Names);
-            RemoveValues (v4^);
-            r7 := v4^.Next;
-            Dispose (v4);
-            v4 := r7
+        keyword := arguments^.Keywords;
+        WHILE keyword # NIL DO
+            DisposeString (keyword^.Names);
+            RemoveValues (keyword^);
+            next := keyword^.Next;
+            Dispose (keyword);
+            keyword := next
         END;
         arguments^.Validity := "David";
         Dispose (arguments);
@@ -1357,26 +1357,26 @@ PROCEDURE SubstituteIn (VAR result : ARRAY OF CHAR; VAR length : CARDINAL; text 
                         arguments : DecodedInformation) : INTEGER;
 VAR
     keyword : KeywordP;
-    v8 : CHAR;
+    ch : CHAR;
     done : CARDINAL;
     wordStart : CARDINAL;
     buffer : ARRAY [0..255] OF CHAR;
     valueLength : CARDINAL;
     line : String;
     total : CARDINAL;
-    v36 : String;
-    big44 : ArgumentName;
+    word : String;
+    name : ArgumentName;
     noExtension : BOOLEAN;
-    r7 : BOOLEAN;
-    r6 : BOOLEAN;
-    unused56 : CARDINAL;
+    angle : BOOLEAN;
+    hasArguments : BOOLEAN;
+    unused : CARDINAL;
 
     (* Gets the name from what was in "<>", and whether there is a '-' in front. It ends at a
        space. Acorn: 0FB22 *)
     PROCEDURE GetName (VAR name : ARRAY OF CHAR; word : String);
     VAR
                 i : CARDINAL;
-                v8 : CARDINAL;
+                end : CARDINAL;
                 unused : CARDINAL;
     BEGIN
                 i := 0;
@@ -1389,9 +1389,9 @@ VAR
                 ELSE
                     noExtension := FALSE
                 END;
-                v8 := i;
-                IF FindS (word, " ", v8) OR (i # 0) THEN
-                    ExtractCC (word^, i, v8, name)
+                end := i;
+                IF FindS (word, " ", end) OR (i # 0) THEN
+                    ExtractCC (word^, i, end, name)
                 ELSE
                     CopySC (word, name)
                 END
@@ -1402,17 +1402,17 @@ VAR
     VAR
                 text : String;
                 i : CARDINAL;
-                r6 : CARDINAL;
-                v16 : CARDINAL;
-                r5 : String;
-                r4 : CARDINAL;
+                added : CARDINAL;
+                oldOffset : CARDINAL;
+                joined : String;
+                room : CARDINAL;
                 ch : CHAR;
     BEGIN
-                r6 := 0;
+                added := 0;
                 IF wordStart > done THEN
-                    r4 := wordStart - done;
-                    text := Strings.New (r4);
-                    v16 := Offset;
+                    room := wordStart - done;
+                    text := Strings.New (room);
+                    oldOffset := Offset;
                     Offset := done;
                     i := 0;
                     WHILE (Offset < wordStart) AND NextEscaped (ch) DO
@@ -1420,25 +1420,25 @@ VAR
                         INC (i)
                     END;
                     Escaped := FALSE;
-                    IF i < r4 THEN
-                        r5 := ExtractSS (text, 0, i);
+                    IF i < room THEN
+                        joined := ExtractSS (text, 0, i);
                         Dispose (text);
-                        text := r5
+                        text := joined
                     END;
-                    Offset := v16;
-                    INC (r6, i);
-                    r5 := ConcatSS (line, text);
+                    Offset := oldOffset;
+                    INC (added, i);
+                    joined := ConcatSS (line, text);
                     DisposeString (text);
                     DisposeString (line);
-                    line := r5
+                    line := joined
                 END;
                 IF buffer [0] # 0C THEN
-                    INC (r6, LengthC (buffer));
+                    INC (added, LengthC (buffer));
                     text := ConcatSC (line, buffer);
                     DisposeString (line);
                     line := text
                 END;
-                INC (total, r6);
+                INC (total, added);
                 IF total > (HIGH (result) + 1) THEN
                     FirstError := NoRoomForResult (ArgumentUserFacility)
                 END
@@ -1449,10 +1449,10 @@ VAR
     PROCEDURE AddValues (keyword : KeywordP);
     VAR
                 i : CARDINAL;
-                v8 : CARDINAL;
+                dash : CARDINAL;
                 length : CARDINAL;
                 result : INTEGER;
-                big8 : ValueR;
+                value : ValueR;
     BEGIN
                 IF keyword^.Parsing.PresenceMatters AND keyword^.Present THEN
                     buffer [0] := "-";
@@ -1483,30 +1483,30 @@ VAR
                     done := Offset
                 ELSE
                     FOR i := 1 TO keyword^.Quantity DO
-                        big8 := keyword^.Values.Array^ [i - 1];
-                        IF big8.Error < 0 THEN
-                            FirstError := SetErrorInformation (big8.Error, big8.StringValue^);
+                        value := keyword^.Values.Array^ [i - 1];
+                        IF value.Error < 0 THEN
+                            FirstError := SetErrorInformation (value.Error, value.StringValue^);
                             RETURN
                         END;
                         CASE keyword^.Type OF
                             RestType .. StringType :
-                                CopySC (big8.StringValue, buffer)
+                                CopySC (value.StringValue, buffer)
                         |   FileType :
-                                v8 := 0;
-                                IF noExtension AND FindS (big8.StringValue, "-", v8) THEN
-                                    ExtractCC (big8.StringValue^, 0, v8, buffer)
+                                dash := 0;
+                                IF noExtension AND FindS (value.StringValue, "-", dash) THEN
+                                    ExtractCC (value.StringValue^, 0, dash, buffer)
                                 ELSE
-                                    CopySC (big8.StringValue, buffer)
+                                    CopySC (value.StringValue, buffer)
                                 END
                         |   CardinalType :
                                 result := CardinalToString (buffer, valueLength,
-                                    big8.CardinalValue,
+                                    value.CardinalValue,
                                     10)
                         |   IntegerType :
-                                result := IntegerToString (buffer, valueLength, big8.IntegerValue,
+                                result := IntegerToString (buffer, valueLength, value.IntegerValue,
                                     10)
                         |   BooleanType :
-                                result := BooleanToString (buffer, valueLength, big8.BooleanValue)
+                                result := BooleanToString (buffer, valueLength, value.BooleanValue)
                         END;
                         IF i < keyword^.Quantity THEN
                             length := LengthC (buffer);
@@ -1535,45 +1535,45 @@ BEGIN
     total := 0;
     done := 0;
     FirstError := 0;
-    r6 := IsValid (arguments);
+    hasArguments := IsValid (arguments);
     WhoseText := ArgumentUserFacility;
     Select (text);
     REPEAT
         buffer [0] := 0C;
         SkipSpace;
         wordStart := Offset;
-        r7 := Peek (v8) AND (v8 = "<");
-        IF ReadWord (FALSE, ", <", v36) THEN
-            IF r7 THEN
+        angle := Peek (ch) AND (ch = "<");
+        IF ReadWord (FALSE, ", <", word) THEN
+            IF angle THEN
                 SkipSpace;
-                IF NOT Next (v8) OR (v8 # ">") THEN
+                IF NOT Next (ch) OR (ch # ">") THEN
                     FirstError := UserError (34, "")
                 ELSE
-                    GetName (big44, v36);
-                    IF r6 AND (FindArgument (arguments, big44, ArgumentTypeSet{StateType, IntegerType,
+                    GetName (name, word);
+                    IF hasArguments AND (FindArgument (arguments, name, ArgumentTypeSet{StateType, IntegerType,
                         CardinalType, BooleanType, FileType, RestType, LiteralType, StringType},
                         keyword) >= 0) THEN
                         IF noExtension AND (keyword^.Type # FileType) THEN
                             FirstError := KeyError (36, "")
                         END;
                         AddValues (keyword)
-                    ELSIF NOT noExtension AND (GetGlobalString (buffer, valueLength, big44) >= 0)
+                    ELSIF NOT noExtension AND (GetGlobalString (buffer, valueLength, name) >= 0)
                         THEN
                         Add
                     ELSE
-                        FirstError := UserError (33, big44)
+                        FirstError := UserError (33, name)
                     END;
                     done := Offset
                 END
             END;
-            DisposeString (v36)
+            DisposeString (word)
         END;
         SkipSpace;
-        IF Next (v8) AND ((v8 = ",") OR In (v8, Spaces)) THEN
+        IF Next (ch) AND ((ch = ",") OR In (ch, Spaces)) THEN
         ELSE
             Back
         END
-    UNTIL (v8 = 0C) OR NOT Ok ();
+    UNTIL (ch = 0C) OR NOT Ok ();
     IF (FirstError < 0) AND (CARDINAL (FirstError) MOD 100000H = CARDINAL (UserError (19, "")) MOD
         100000H) THEN
         FirstError := 0
@@ -1606,22 +1606,22 @@ PROCEDURE ArgumentInit(VAR DecodedArguments : DecodedInformation;
                        Identification : ARRAY OF CHAR;
                        HelpProcedure  : PROC         ) : INTEGER;
 VAR
-    big256 : ARRAY [0..255] OF CHAR;
-    v8 : String;
-    r7 : INTEGER;
-    v16 : CARDINAL;
-    v20 : CARDINAL;
-    r6 : String;
+    text : ARRAY [0..255] OF CHAR;
+    keys : String;
+    result : INTEGER;
+    textLength : CARDINAL;
+    length : CARDINAL;
+    longer : String;
 
     (* Writes a message to the error stream, after the program's name. Acorn: 100B7 *)
     PROCEDURE WriteMessage (text : ARRAY OF CHAR);
     VAR
-                v4 : CARDINAL;
+                length : CARDINAL;
                 buffer : ARRAY [0..255] OF CHAR;
     BEGIN
                 IF NOT Start () THEN
                 ELSE
-                    v4 := FileName (buffer);
+                    length := FileName (buffer);
                     Text (buffer);
                     Text (": ");
                     Text (text);
@@ -1630,96 +1630,96 @@ VAR
     END WriteMessage;
 
 BEGIN
-    v8 := CopyCS (KeyString);
-    r6 := ConcatSC (v8, " ERRor/K[Error:] CONTrol/K[Control:]");
-    DisposeString (v8);
-    v8 := r6;
-    r6 := ConcatSC (v8, " Abandon/S Confirm/S Force/S Verbose=Verbosity/K/N/C[3]");
-    DisposeString (v8);
-    v8 := r6;
+    keys := CopyCS (KeyString);
+    longer := ConcatSC (keys, " ERRor/K[Error:] CONTrol/K[Control:]");
+    DisposeString (keys);
+    keys := longer;
+    longer := ConcatSC (keys, " Abandon/S Confirm/S Force/S Verbose=Verbosity/K/N/C[3]");
+    DisposeString (keys);
+    keys := longer;
     IF InputWanted THEN
-        r6 := ConcatSC (v8, " INput=FROM[Input:]");
-        DisposeString (v8);
-        v8 := r6
+        longer := ConcatSC (keys, " INput=FROM[Input:]");
+        DisposeString (keys);
+        keys := longer
     END;
     IF OutputWanted THEN
-        r6 := ConcatSC (v8, " OUTput=TO/K[Output:]");
-        DisposeString (v8);
-        v8 := r6
+        longer := ConcatSC (keys, " OUTput=TO/K[Output:]");
+        DisposeString (keys);
+        keys := longer
     END;
-    r6 := ConcatSC (v8, " IDentify/S HELP/S");
-    DisposeString (v8);
-    v8 := r6;
-    v16 := Arguments (big256);
-    r7 := Decode (DecodedArguments, v8^, big256);
-    DisposeString (v8);
-    IF r7 < 0 THEN
+    longer := ConcatSC (keys, " IDentify/S HELP/S");
+    DisposeString (keys);
+    keys := longer;
+    textLength := Arguments (text);
+    result := Decode (DecodedArguments, keys^, text);
+    DisposeString (keys);
+    IF result < 0 THEN
     ELSE
-        r7 := GetStringArg (big256, v20, "Error", 1, DecodedArguments);
-        IF r7 >= 0 THEN
-            r7 := FindOutput (big256);
-            IF r7 >= 0 THEN
-                r7 := SetErrorStream (CARDINAL (r7))
+        result := GetStringArg (text, length, "Error", 1, DecodedArguments);
+        IF result >= 0 THEN
+            result := FindOutput (text);
+            IF result >= 0 THEN
+                result := SetErrorStream (CARDINAL (result))
             END;
-            IF r7 < 0 THEN
+            IF result < 0 THEN
                 WriteMessage ("can't set error stream")
             END
         END;
-        IF r7 >= 0 THEN
-            r7 := GetStringArg (big256, v20, "Control", 1, DecodedArguments);
-            IF r7 >= 0 THEN
-                r7 := FindInput (big256);
-                IF r7 >= 0 THEN
-                    r7 := SetControlStream (CARDINAL (r7))
+        IF result >= 0 THEN
+            result := GetStringArg (text, length, "Control", 1, DecodedArguments);
+            IF result >= 0 THEN
+                result := FindInput (text);
+                IF result >= 0 THEN
+                    result := SetControlStream (CARDINAL (result))
                 END;
-                IF r7 < 0 THEN
+                IF result < 0 THEN
                     WriteMessage ("can't set control stream")
                 END
             END
         END
     END;
-    IF HelpRequired (DecodedArguments, r7) THEN
-        IF IdentifyRequired (DecodedArguments, r7) THEN
+    IF HelpRequired (DecodedArguments, result) THEN
+        IF IdentifyRequired (DecodedArguments, result) THEN
             WriteMessage (Identification)
         END;
-        r7 := SelectOutput (ErrorStream ());
+        result := SelectOutput (ErrorStream ());
         CallHelpProc (HelpProcedure);
         Stop (0)
     END;
-    IF IdentifyRequired (DecodedArguments, r7) THEN
+    IF IdentifyRequired (DecodedArguments, result) THEN
         WriteMessage (Identification)
     END;
-    IF r7 < 0 THEN
-        RETURN r7
+    IF result < 0 THEN
+        RETURN result
     END;
     IF InputWanted THEN
-        r7 := GetStringArg (big256, v20, "Input", 1, DecodedArguments);
-        IF r7 >= 0 THEN
-            r7 := FindInput (big256);
-            IF r7 >= 0 THEN
-                r7 := SelectInput (CARDINAL (r7))
+        result := GetStringArg (text, length, "Input", 1, DecodedArguments);
+        IF result >= 0 THEN
+            result := FindInput (text);
+            IF result >= 0 THEN
+                result := SelectInput (CARDINAL (result))
             END;
-            IF r7 < 0 THEN
+            IF result < 0 THEN
                 WriteMessage ("can't select input stream")
             END
         END
     END;
-    IF r7 < 0 THEN
-        RETURN r7
+    IF result < 0 THEN
+        RETURN result
     END;
     IF OutputWanted THEN
-        r7 := GetStringArg (big256, v20, "Output", 1, DecodedArguments);
-        IF r7 >= 0 THEN
-            r7 := FindOutput (big256);
-            IF r7 >= 0 THEN
-                r7 := SelectOutput (CARDINAL (r7))
+        result := GetStringArg (text, length, "Output", 1, DecodedArguments);
+        IF result >= 0 THEN
+            result := FindOutput (text);
+            IF result >= 0 THEN
+                result := SelectOutput (CARDINAL (result))
             END;
-            IF r7 < 0 THEN
+            IF result < 0 THEN
                 WriteMessage ("can't select output stream")
             END
         END
     END;
-    RETURN r7
+    RETURN result
 END ArgumentInit;
 
 (* The same for option E only, with what is known about the file. Acorn: 1037B *)
@@ -1728,14 +1728,14 @@ PROCEDURE GetFileArg (VAR Value : ARRAY OF CHAR; VAR ValueLength : CARDINAL;
                       Index : CARDINAL; DecodedArguments : DecodedInformation) : INTEGER;
 VAR
     result : INTEGER;
-    big8 : ValueR;
+    value : ValueR;
 BEGIN
-    result := GetValue (DecodedArguments, Keyword, Index, ArgumentTypeSet{FileType}, big8,
+    result := GetValue (DecodedArguments, Keyword, Index, ArgumentTypeSet{FileType}, value,
         Information);
     IF result < 0 THEN
-        RETURN SetErrorInformation (result, big8.StringValue^)
+        RETURN SetErrorInformation (result, value.StringValue^)
     END;
-    RETURN GiveText (big8.StringValue, Value, ValueLength)
+    RETURN GiveText (value.StringValue, Value, ValueLength)
 END GetFileArg;
 
 (* Gets the value of an argument with option E, L or R, or with no type. For a pattern, each
@@ -1747,15 +1747,15 @@ PROCEDURE GetStringArg( VAR Arg : ARRAY OF CHAR ;
                         DecodedArguments : DecodedInformation ) : INTEGER ;
 VAR
     result : INTEGER;
-    big8 : ValueR;
-    big28 : InfoRec;
+    value : ValueR;
+    noFile : InfoRec;
 BEGIN
     result := GetValue (DecodedArguments, ArgumentName, Index, ArgumentTypeSet{FileType, RestType,
-        LiteralType, StringType}, big8, big28);
+        LiteralType, StringType}, value, noFile);
     IF result < 0 THEN
-        RETURN SetErrorInformation (result, big8.StringValue^)
+        RETURN SetErrorInformation (result, value.StringValue^)
     END;
-    RETURN GiveText (big8.StringValue, Arg, ArgLength)
+    RETURN GiveText (value.StringValue, Arg, ArgLength)
 END GetStringArg;
 
 (* Was its name given without "no"? Acorn: 1044B *)
@@ -1764,12 +1764,12 @@ PROCEDURE GetStateArg( VAR Arg : BOOLEAN ;
                        DecodedArguments : DecodedInformation ) : INTEGER ;
 VAR
     result : INTEGER;
-    v8 : KeywordP;
+    keyword : KeywordP;
 BEGIN
     result := FindArgument (DecodedArguments, ArgumentName, ArgumentTypeSet{StateType,
-        IntegerType, CardinalType, BooleanType, FileType, RestType, LiteralType, StringType}, v8);
+        IntegerType, CardinalType, BooleanType, FileType, RestType, LiteralType, StringType}, keyword);
     IF result >= 0 THEN
-        Arg := v8^.State
+        Arg := keyword^.State
     END;
     RETURN result
 END GetStateArg;
@@ -1780,12 +1780,12 @@ PROCEDURE GetPresence( VAR Presence : BOOLEAN;
                        DecodedArguments : DecodedInformation ): INTEGER;
 VAR
     result : INTEGER;
-    v8 : KeywordP;
+    keyword : KeywordP;
 BEGIN
     result := FindArgument (DecodedArguments, ArgumentName, ArgumentTypeSet{StateType,
-        IntegerType, CardinalType, BooleanType, FileType, RestType, LiteralType, StringType}, v8);
+        IntegerType, CardinalType, BooleanType, FileType, RestType, LiteralType, StringType}, keyword);
     IF result >= 0 THEN
-        Presence := v8^.Present
+        Presence := keyword^.Present
     END;
     RETURN result
 END GetPresence;
@@ -1797,15 +1797,15 @@ PROCEDURE GetIntegerArg( VAR Arg : INTEGER ;
                          DecodedArguments : DecodedInformation ) : INTEGER ;
 VAR
     result : INTEGER;
-    big8 : ValueR;
-    big28 : InfoRec;
+    value : ValueR;
+    noFile : InfoRec;
 BEGIN
-    result := GetValue (DecodedArguments, ArgumentName, Index, ArgumentTypeSet{IntegerType}, big8,
-        big28);
+    result := GetValue (DecodedArguments, ArgumentName, Index, ArgumentTypeSet{IntegerType}, value,
+        noFile);
     IF result < 0 THEN
-        RETURN SetErrorInformation (result, big8.StringValue^)
+        RETURN SetErrorInformation (result, value.StringValue^)
     END;
-    Arg := INTEGER (big8.StringValue);
+    Arg := INTEGER (value.StringValue);
     RETURN result
 END GetIntegerArg;
 
@@ -1816,15 +1816,15 @@ PROCEDURE GetCardinalArg( VAR Arg : CARDINAL ;
                           DecodedArguments : DecodedInformation ) : INTEGER ;
 VAR
     result : INTEGER;
-    big8 : ValueR;
-    big28 : InfoRec;
+    value : ValueR;
+    noFile : InfoRec;
 BEGIN
     result := GetValue (DecodedArguments, ArgumentName, Index, ArgumentTypeSet{CardinalType},
-        big8, big28);
+        value, noFile);
     IF result < 0 THEN
-        RETURN SetErrorInformation (result, big8.StringValue^)
+        RETURN SetErrorInformation (result, value.StringValue^)
     END;
-    Arg := CARDINAL (big8.StringValue);
+    Arg := CARDINAL (value.StringValue);
     RETURN result
 END GetCardinalArg;
 
@@ -1835,15 +1835,15 @@ PROCEDURE GetBooleanArg( VAR Arg : BOOLEAN;
                          DecodedArguments : DecodedInformation ) : INTEGER;
 VAR
     result : INTEGER;
-    big8 : ValueR;
-    big28 : InfoRec;
+    value : ValueR;
+    noFile : InfoRec;
 BEGIN
-    result := GetValue (DecodedArguments, ArgumentName, Index, ArgumentTypeSet{BooleanType}, big8,
-        big28);
+    result := GetValue (DecodedArguments, ArgumentName, Index, ArgumentTypeSet{BooleanType}, value,
+        noFile);
     IF result < 0 THEN
-        RETURN SetErrorInformation (result, big8.StringValue^)
+        RETURN SetErrorInformation (result, value.StringValue^)
     END;
-    Arg := big8.BooleanValue;
+    Arg := value.BooleanValue;
     RETURN result
 END GetBooleanArg;
 
@@ -1853,15 +1853,15 @@ PROCEDURE GetNumberOfValues( VAR Number : CARDINAL ;
                              DecodedArguments : DecodedInformation ): INTEGER ;
 VAR
     result : INTEGER;
-    v8 : KeywordP;
+    keyword : KeywordP;
 BEGIN
     result := FindArgument (DecodedArguments, ArgumentName, ArgumentTypeSet{StateType,
-        IntegerType, CardinalType, BooleanType, FileType, RestType, LiteralType, StringType}, v8);
+        IntegerType, CardinalType, BooleanType, FileType, RestType, LiteralType, StringType}, keyword);
     IF result = 0 THEN
-        IF v8^.Present AND NOT v8^.State THEN
+        IF keyword^.Present AND NOT keyword^.State THEN
             Number := 0
         ELSE
-            Number := v8^.Quantity
+            Number := keyword^.Quantity
         END
     END;
     RETURN result
