@@ -30,7 +30,7 @@ class Assembled:
             if flags & IS_CODE:
                 self.code = area
                 self.base[area] = image().mods[self.number - 1]['code']
-            elif not flags & (IS_READ | IS_EMPTY) and 'DEFSB' in text:
+            elif not flags & (IS_READ | IS_EMPTY) and re.search(r'DEFSB\s+data', text):
                 self.base[area] = acorn.data_range(self.number)[0]
         for area, at in re.findall(r'Area (\d+), \w+, at Acorn: ([0-9A-F]{5})', text):
             self.base[int(area)] = int(at, 16)
@@ -120,6 +120,11 @@ def differences(it, everything):
             )
     if not it.number:
         return out
+    source = everything.sources.get(it.name)
+    for name, at in source.at.items() if source else ():  # as the definition module says
+        ours = everything.procedure(it.name, name)[1]
+        if ours != at:
+            out.append(f'{name}: {at:05X}, ours {max(ours, 0):05X}')
     start, end = acorn.module_range(it.number)
     if end > start and end - start - len(it.aof.areas[it.code]) not in range(4):
         out.append(f'the code has {end - start} bytes, ours {len(it.aof.areas[it.code])}')

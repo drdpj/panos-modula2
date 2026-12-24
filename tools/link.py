@@ -61,7 +61,9 @@ def link(ready):
                     shutil.copy(OUT / f'{name}.aof', objects[-1])
             disc('put', image, *objects, place + '._aof', '--replace')
         said = m2.panos(image, [f'{LINKER} -via PanData -image PanData -map PanData'])[0]
-        print(said)
+        if 'rror' in said:
+            raise SystemExit(said)
+        print(said.strip())
         for part, to in (('_rif', IMAGE), ('_map', MAP)):
             disc('get', image, f'{FOLDER}.{part}.PanData', temporary, '--replace')
             shutil.copy(folder / 'PanData', to)

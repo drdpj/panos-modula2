@@ -57,8 +57,10 @@ class Aof:
                 self.areas[len(self.areas) + 1] = bytearray(self.number())
                 self.byte()
             elif tag == STATIC_BASE:
-                self.byte()  # KIND_AREA
-                self.static_base = self.byte(), self.number()
+                if self.byte() == KIND_AREA:
+                    self.static_base = self.byte(), self.number()
+                else:  # a name in another module
+                    self.static_base = self.number(), self.text(), self.text()
             elif tag == ENTRY:  # where the program begins
                 self.entry = self.number()
             elif tag == HANDLER:

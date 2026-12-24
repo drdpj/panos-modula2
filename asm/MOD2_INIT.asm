@@ -63,7 +63,21 @@
         IMPORTC SYSTEM_INIT = 'SYSTEM'.'INIT'
         IMPORTC SYSTEM_EXIT = 'SYSTEM'.'EXIT'
 
+
         AREADEF code_frame, [CODE, READ], DOUBLE
+
+        AREADEF data, [DATA, READ], DOUBLE
+
+; The tables of the modules' data, for the debugger. They are empty in Panos.
+; Area 2, data, at Acorn: 17BE0
+        AREA    data
+        EXPORT  MOD2_GFTUPB
+        EXPORT  MOD2_GFT
+        EXPORT  MOD2_GFTL
+MOD2_GFTUPB
+MOD2_GFT
+MOD2_GFTL
+        DEFSB   MOD2_GFT
 
         AREA    code_frame
 

@@ -21,7 +21,7 @@
         EXPORTC INIT
         IMPORTC Exceptions_RAISEC = 'Exceptions'.'RAISEC'
         IMPORTC Handler_PanosHandler = 'Handler'.'PanosHandler'
-        IMPORT  MOD2_GFTUPB             ; these three are in MOD2_DATA
+        IMPORT  MOD2_GFTUPB             ; these three are in MOD2_INIT
         IMPORT  MOD2_GFT
         IMPORT  MOD2_GFTL
 

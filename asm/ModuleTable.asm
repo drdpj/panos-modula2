@@ -6,12 +6,12 @@
         MODULE  ModuleTable
 
         EXPORTC _ModuleTable
-        EXPORTC Table
         EXPORTC Bounds
+        EXPORTC Table
 
 NIL             EQU     #x80000000
-TableStart      EQU     #x200           ; where the table of modules begins
-BoundsStart     EQU     #x380           ; and what the start of Panos leaves about memory
+BoundsStart     EQU     #x200           ; what the start of Panos is told about memory
+TableStart      EQU     #x380           ; where the table of modules begins
 
         AREADEF code_frame, [CODE, READ, PIC], DOUBLE
         AREADEF data_frame, [DATA], DOUBLE
@@ -30,21 +30,21 @@ data_end
 codeS
 
 ;------------------------------------------------------------------------------
-; PROCEDURE Table () : ADDRESS;
-; Nothing in Panos 1.40 calls this.
+; PROCEDURE Bounds () : BoundsPointer;
 ; Acorn: 031B0
-Table
+Bounds
         ENTER   [], 0
-        ADDR    @TableStart, R0
+        ADDR    @BoundsStart, R0
         EXIT    []
         RXP     0
 
 ;------------------------------------------------------------------------------
-; PROCEDURE Bounds () : BoundsPointer;
+; PROCEDURE Table () : ADDRESS;
+; Nothing in Panos 1.40 calls this.
 ; Acorn: 031BB
-Bounds
+Table
         ENTER   [], 0
-        ADDR    @BoundsStart, R0
+        ADDR    @TableStart, R0
         EXIT    []
         RXP     0
 
@@ -64,7 +64,7 @@ debug
         ADDRESS codeS
 procs
         CDESC   _ModuleTable
-        CDESC   Table
         CDESC   Bounds
+        CDESC   Table
 
         END
