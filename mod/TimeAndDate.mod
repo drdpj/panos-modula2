@@ -39,13 +39,13 @@ END Plant2;
 (* Reads two digits. Returns FALSE if they aren't digits. Acorn: 00C1E *)
 PROCEDURE Get2 (v : ARRAY OF CHAR; i : CARDINAL; VAR res : CARDINAL) : BOOLEAN;
 VAR
-    result : INTEGER;
-    r6 : INTEGER;
+    units : INTEGER;
+    tens : INTEGER;
 BEGIN
-    r6 := ORD (v [i]) - ORD ("0");
-    result := ORD (v [i + 1]) - ORD ("0");
-    IF (r6 >= 0) AND (r6 <= 9) AND (result >= 0) AND (result <= 9) THEN
-        res := CARDINAL (r6) * 10 + CARDINAL (result);
+    tens := ORD (v [i]) - ORD ("0");
+    units := ORD (v [i + 1]) - ORD ("0");
+    IF (tens >= 0) AND (tens <= 9) AND (units >= 0) AND (units <= 9) THEN
+        res := CARDINAL (tens) * 10 + CARDINAL (units);
         RETURN TRUE
     END;
     RETURN FALSE
@@ -56,23 +56,23 @@ END Get2;
    FAULT: a day of 0 is accepted. Acorn: 00C75 *)
 PROCEDURE ValidTime (tim : TIME) : BOOLEAN;
 VAR
-    r6 : CARDINAL;
-    r5 : CARDINAL;
-    r4 : CARDINAL;
+    days : CARDINAL;
+    year : CARDINAL;
+    century : CARDINAL;
 BEGIN
-    r4 := tim.Year DIV 100;
-    r5 := tim.Year MOD 100;
-    IF ((r4 = 19) OR (r4 = 0)) AND (1 <= tim.Month) AND (tim.Month <= 12) THEN
+    century := tim.Year DIV 100;
+    year := tim.Year MOD 100;
+    IF ((century = 19) OR (century = 0)) AND (1 <= tim.Month) AND (tim.Month <= 12) THEN
         IF tim.Month = 2 THEN
-            IF r5 MOD 4 = 0 THEN
-                r6 := 29
+            IF year MOD 4 = 0 THEN
+                days := 29
             ELSE
-                r6 := 28
+                days := 28
             END
         ELSE
-            r6 := ORD (tim.Month IN {1, 3, 5, 7, 8, 10, 12}) + 30
+            days := ORD (tim.Month IN {1, 3, 5, 7, 8, 10, 12}) + 30
         END;
-        RETURN (r5 >= 10) AND (r5 <= 99) AND (tim.Day <= r6) AND (tim.Hour < 24) AND (tim.Minute <
+        RETURN (year >= 10) AND (year <= 99) AND (tim.Day <= days) AND (tim.Hour < 24) AND (tim.Minute <
             60) AND (tim.Second < 60) AND (tim.CentiSecond < 100)
     END;
     RETURN FALSE
@@ -107,74 +107,74 @@ END SetBBCTime;
 (* Works out the parts of a time stamp. Acorn: 00D97 *)
 PROCEDURE GetTime (SYSTime : TimeStamp; VAR tim : TIME);
 VAR
-    v4 : CARDINAL;
-    v8 : CARDINAL;
-    v12 : CARDINAL;
-    v16 : CARDINAL;
-    v20 : CARDINAL;
-    v24 : CARDINAL;
-    r7 : CARDINAL;
+    units : CARDINAL;
+    seconds : CARDINAL;
+    minutes : CARDINAL;
+    days : CARDINAL;
+    rest : CARDINAL;
+    year : CARDINAL;
+    day : CARDINAL;
     i : CARDINAL;
-    r4 : BOOLEAN;
+    leap : BOOLEAN;
 BEGIN
-    v4 := SYSTime.LS DIV 256 + SYSTime.MS * 10000H * 256;
-    v8 := (v4 MOD 33750 * 256 + SYSTime.LS MOD 256) DIV 100;
-    v12 := v8 DIV 60;
-    tim.Hour := v12 DIV 60;
-    tim.Minute := v12 MOD 60;
-    tim.Second := v8 MOD 60;
+    units := SYSTime.LS DIV 256 + SYSTime.MS * 10000H * 256;
+    seconds := (units MOD 33750 * 256 + SYSTime.LS MOD 256) DIV 100;
+    minutes := seconds DIV 60;
+    tim.Hour := minutes DIV 60;
+    tim.Minute := minutes MOD 60;
+    tim.Second := seconds MOD 60;
     tim.CentiSecond := (SYSTime.MS MOD 100 * 96 + SYSTime.LS MOD 100) MOD 100 * 100 DIV 100;
-    v16 := v4 DIV 33750;
-    IF v16 < 1460 THEN
-        r7 := v16 MOD 365 + 1;
-        v24 := v16 DIV 365;
-        r4 := FALSE
+    days := units DIV 33750;
+    IF days < 1460 THEN
+        day := days MOD 365 + 1;
+        year := days DIV 365;
+        leap := FALSE
     ELSE
-        v20 := v16 - 1460;
-        r7 := v20 MOD 1461 + 1;
-        v24 := v20 DIV 1461 * 4 + 4;
-        r4 := r7 <= 366;
-        IF NOT r4 THEN
-            INC (v24);
-            DEC (r7, 366);
-            INC (v24, (r7 - 1) DIV 365);
-            r7 := (r7 - 1) MOD 365 + 1
+        rest := days - 1460;
+        day := rest MOD 1461 + 1;
+        year := rest DIV 1461 * 4 + 4;
+        leap := day <= 366;
+        IF NOT leap THEN
+            INC (year);
+            DEC (day, 366);
+            INC (year, (day - 1) DIV 365);
+            day := (day - 1) MOD 365 + 1
         END
     END;
-    tim.Year := v24;
-    IF r4 AND (r7 = 60) THEN
+    tim.Year := year;
+    IF leap AND (day = 60) THEN
         tim.Month := 2;
         tim.Day := 29
     ELSE
-        IF r4 AND (r7 > 60) THEN
-            DEC (r7)
+        IF leap AND (day > 60) THEN
+            DEC (day)
         END;
         i := 1;
-        WHILE r7 > DaysBefore [i] DO
+        WHILE day > DaysBefore [i] DO
             INC (i)
         END;
-        DEC (r7, DaysBefore [i - 1]);
+        DEC (day, DaysBefore [i - 1]);
         tim.Month := i;
-        tim.Day := r7
+        tim.Day := day
     END
 END GetTime;
 
 (* Makes a time stamp from its parts. Acorn: 00F55 *)
 PROCEDURE PutTime (tim : TIME; VAR ts : TimeStamp);
 VAR
-    r6 : CARDINAL;
-    r5 : CARDINAL;
-    r4 : CARDINAL;
+    days : CARDINAL;
+    units : CARDINAL;
+    centiseconds : CARDINAL;
 BEGIN
     WITH tim DO
-        r6 := Year * 365 + DaysBefore [Month - 1] + (Day - 1) + Year DIV 4;
+        days := Year * 365 + DaysBefore [Month - 1] + (Day - 1) + Year DIV 4;
         IF (Month < 3) AND (Year MOD 4 = 0) AND (Year # 0) THEN
-            DEC (r6)
+            DEC (days)
         END;
-        r4 := (Second + (Minute + Hour * 60) * 60) * 100 + CentiSecond;
-        r5 := r6 * 33750 + r4 DIV 256;
-        ts.MS := r5 DIV 1000000H;
-        ts.LS := r5 MOD 1000000H * 256 + r4 MOD 256
+        centiseconds := (Second + (Minute + Hour * 60) * 60) * 100 + CentiSecond;
+        units := days * 33750 + centiseconds DIV 256;
+        ts.MS := units DIV 1000000H;
+        ts.LS := units MOD 1000000H * 256 + centiseconds MOD 256
     END
 END PutTime;
 
@@ -203,9 +203,9 @@ PROCEDURE BinaryTimeOfStandardTime (VAR ts: TimeStamp;
                                     stime: ARRAY OF CHAR): INTEGER;
 VAR
     tim : TIME;
-    v8 : CARDINAL;
+    century : CARDINAL;
 BEGIN
-    IF (LengthC (stime) < 22) OR NOT Get2 (stime, 0, v8) OR (v8 # 19) OR NOT Get2 (stime, 2,
+    IF (LengthC (stime) < 22) OR NOT Get2 (stime, 0, century) OR (century # 19) OR NOT Get2 (stime, 2,
         tim.Year) OR NOT Get2 (stime, 5, tim.Month) OR NOT Get2 (stime, 8, tim.Day) OR NOT Get2
         (stime, 11, tim.Hour) OR NOT Get2 (stime, 14, tim.Minute) OR NOT Get2 (stime, 17,
         tim.Second) OR NOT Get2 (stime, 20, tim.CentiSecond) OR NOT ValidTime (tim) THEN
@@ -219,40 +219,40 @@ END BinaryTimeOfStandardTime;
 PROCEDURE BinaryTimeOfTextualTime (VAR ts: TimeStamp;
                                    ttime: ARRAY OF CHAR): INTEGER;
 VAR
-    big28 : TIME;
+    tim : TIME;
 
     (* Reads the first three letters of a month, in capitals or not. Acorn: 01148 *)
     PROCEDURE GetMonth (names : MonthNames; s : ARRAY OF CHAR; i : CARDINAL; VAR month : CARDINAL)
         : BOOLEAN;
     VAR
         j : CARDINAL;
-        r6 : BOOLEAN;
-        buffer : ARRAY [0..3] OF CHAR;
+        same : BOOLEAN;
+        letters : ARRAY [0..3] OF CHAR;
     BEGIN
         FOR j := 0 TO 2 DO
-            buffer [j] := CapitalCh (s [i + j])
+            letters [j] := CapitalCh (s [i + j])
         END;
         month := 0;
         REPEAT
             j := 0;
             REPEAT
-                r6 := buffer [j] = CAP (names [month * 3 + j]);
+                same := letters [j] = CAP (names [month * 3 + j]);
                 INC (j)
-            UNTIL NOT r6 OR (j > 2);
+            UNTIL NOT same OR (j > 2);
             INC (month)
-        UNTIL r6 OR (month > 11);
-        RETURN r6
+        UNTIL same OR (month > 11);
+        RETURN same
     END GetMonth;
 
 BEGIN
-    big28.CentiSecond := 0;
-    IF (LengthC (ttime) < 18) OR NOT Get2 (ttime, 0, big28.Day) OR NOT GetMonth (AllMonths, ttime,
-        3, big28.Month) OR NOT Get2 (ttime, 7, big28.Year) OR NOT Get2 (ttime, 10, big28.Hour) OR
-        NOT Get2 (ttime, 13, big28.Minute) OR NOT Get2 (ttime, 16, big28.Second) OR NOT ValidTime
-        (big28) THEN
+    tim.CentiSecond := 0;
+    IF (LengthC (ttime) < 18) OR NOT Get2 (ttime, 0, tim.Day) OR NOT GetMonth (AllMonths, ttime,
+        3, tim.Month) OR NOT Get2 (ttime, 7, tim.Year) OR NOT Get2 (ttime, 10, tim.Hour) OR
+        NOT Get2 (ttime, 13, tim.Minute) OR NOT Get2 (ttime, 16, tim.Second) OR NOT ValidTime
+        (tim) THEN
         RETURN TimeError (BadTimeString)
     END;
-    PutTime (big28, ts);
+    PutTime (tim, ts);
     RETURN 0
 END BinaryTimeOfTextualTime;
 
@@ -306,8 +306,8 @@ BEGIN
     IF (HIGH (text) + 1) < to - from THEN
         RETURN NoRoomForResult (TimeFacility)
     END;
-    Write (buffer (*23 of 24*), tim);
-    ExtractCC (buffer (*23 of 24*), from, to, text);
+    Write (buffer, tim);
+    ExtractCC (buffer, from, to, text);
     length := to - from;
     RETURN 0
 END GiveText;
@@ -419,13 +419,13 @@ PROCEDURE XStandardTimeOfBinaryTime (VAR stime: ARRAY OF CHAR;
                                      ts        : TimeStamp): CARDINAL;
 VAR
     result : INTEGER;
-    v8 : CARDINAL;
+    length : CARDINAL;
 BEGIN
-    result := StandardTimeOfBinaryTime (stime, v8, ts);
+    result := StandardTimeOfBinaryTime (stime, length, ts);
     IF result < 0 THEN
         SystemSignal (result, 3)
     END;
-    RETURN v8
+    RETURN length
 END XStandardTimeOfBinaryTime;
 
 (* Acorn: 015D6 *)
@@ -433,65 +433,65 @@ PROCEDURE XTextualTimeOfBinaryTime (VAR stime: ARRAY OF CHAR;
                                     ts        : TimeStamp): CARDINAL;
 VAR
     result : INTEGER;
-    v8 : CARDINAL;
+    length : CARDINAL;
 BEGIN
-    result := TextualTimeOfBinaryTime (stime, v8, ts);
+    result := TextualTimeOfBinaryTime (stime, length, ts);
     IF result < 0 THEN
         SystemSignal (result, 3)
     END;
-    RETURN v8
+    RETURN length
 END XTextualTimeOfBinaryTime;
 
 (* Acorn: 015FA *)
 PROCEDURE XTime (VAR thetime: ARRAY OF CHAR): CARDINAL;
 VAR
     result : INTEGER;
-    v8 : CARDINAL;
+    length : CARDINAL;
 BEGIN
-    result := Time (thetime, v8);
+    result := Time (thetime, length);
     IF result < 0 THEN
         SystemSignal (result, 2)
     END;
-    RETURN v8
+    RETURN length
 END XTime;
 
 (* Acorn: 0161B *)
 PROCEDURE XStandardTime (VAR thetime: ARRAY OF CHAR): CARDINAL;
 VAR
     result : INTEGER;
-    v8 : CARDINAL;
+    length : CARDINAL;
 BEGIN
-    result := StandardTime (thetime, v8);
+    result := StandardTime (thetime, length);
     IF result < 0 THEN
         SystemSignal (result, 2)
     END;
-    RETURN v8
+    RETURN length
 END XStandardTime;
 
 (* Acorn: 0163C *)
 PROCEDURE XDate (VAR thedate: ARRAY OF CHAR): CARDINAL;
 VAR
     result : INTEGER;
-    v8 : CARDINAL;
+    length : CARDINAL;
 BEGIN
-    result := Date (thedate, v8);
+    result := Date (thedate, length);
     IF result < 0 THEN
         SystemSignal (result, 2)
     END;
-    RETURN v8
+    RETURN length
 END XDate;
 
 (* Acorn: 0165D *)
 PROCEDURE XTimeAndDate (VAR thetimeanddate: ARRAY OF CHAR): CARDINAL;
 VAR
     result : INTEGER;
-    v8 : CARDINAL;
+    length : CARDINAL;
 BEGIN
-    result := TimeAndDate (thetimeanddate, v8);
+    result := TimeAndDate (thetimeanddate, length);
     IF result < 0 THEN
         SystemSignal (result, 2)
     END;
-    RETURN v8
+    RETURN length
 END XTimeAndDate;
 
 (* Has the clock been set? The name is ours. Acorn: 0167E *)
