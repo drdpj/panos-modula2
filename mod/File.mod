@@ -421,7 +421,7 @@ BEGIN
     RETURN result
 END RenameFile;
 
-(* The length must be right, as File_GetFileInformation gives it. Acorn: 04CA1 *)
+(* The length must be right, as GetFileInformation gives it. Acorn: 04CA1 *)
 PROCEDURE LoadFile(FileName: ARRAY OF CHAR;
                    Blength: CARDINAL; Buffer: ADDRESS): INTEGER;
 VAR
@@ -503,7 +503,7 @@ BEGIN
     RETURN result
 END SetDateStamp;
 
-(* Returns what File_GetFileInformation does. Acorn: 04DE4 *)
+(* Returns what GetFileInformation does. Acorn: 04DE4 *)
 PROCEDURE GetDateStamp(VAR DateStamp: TimeStamp;
                        filename: ARRAY OF CHAR): INTEGER;
 VAR
