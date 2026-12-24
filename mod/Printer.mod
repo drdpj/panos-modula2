@@ -43,150 +43,150 @@ VAR
 PROCEDURE PrinterDriver (operation : DeviceOperation; name, data : ARRAY OF CHAR;
                          interface : DevInterfaceP) : INTEGER;
 VAR
-    r6 : INTEGER;
-    v8 : INTEGER;
-    r4 : INTEGER;
-    v16 : CARDINAL;
-    big32 : SpoolerName;
-    v24 : CARDINAL;
-    v28 : CARDINAL;
-    v32 : CARDINAL;
-    big4 : ARRAY [0..3] OF CHAR;
-    big8 : ARRAY [0..7] OF CHAR;
-    v44 : BOOLEAN;
-    big160 : ARRAY [1..20] OF Reply;
-    unused52 : CARDINAL;
-    unused56 : CARDINAL;
-    v60 : CARDINAL;
-    v64 : CARDINAL;
-    big16 : ARRAY [0..15] OF CHAR;
-    big8x : ByteBlock;
+    i : INTEGER;
+    ignored : INTEGER;
+    result : INTEGER;
+    place : CARDINAL;
+    server : SpoolerName;
+    length : CARDINAL;
+    network : CARDINAL;
+    station : CARDINAL;
+    number : ARRAY [0..3] OF CHAR;
+    wanted : ARRAY [0..7] OF CHAR;
+    isName : BOOLEAN;
+    replies : ARRAY [1..20] OF Reply;
+    unused : CARDINAL;
+    unused2 : CARDINAL;
+    status : CARDINAL;
+    count : CARDINAL;
+    control : ARRAY [0..15] OF CHAR;
+    byte : ByteBlock;
 
     (* Makes ready for the answer of a machine that has a printer. Acorn: 13BCC *)
     PROCEDURE Listen (VAR answer : ARRAY OF CHAR) : CARDINAL;
     VAR
-            big24 : ReceiveBlock;
+            block : ReceiveBlock;
     BEGIN
-            big24.Station := 0;
-            big24.Network := 0;
-            big24.Port := 158;
-            big24.Buffer := ADR (answer [0]);
-            big24.Length := LengthC (answer);
-            RETURN OpenReceive (big24)
+            block.Station := 0;
+            block.Network := 0;
+            block.Port := 158;
+            block.Buffer := ADR (answer [0]);
+            block.Length := LengthC (answer);
+            RETURN OpenReceive (block)
     END Listen;
 
 BEGIN
-    v16 := 0;
-    IF FindC (name, "#", v16) THEN
-        ExtractCC (name, v16 + 1, LengthC (name), big32);
-        name [v16] := 0C;
-        Capitalize (big32);
-        IF NOT EqualIgnoringCase (big32, Spooler) THEN
-            CopyCC (big32, Spooler);
-            v16 := 0;
-            v44 := FALSE;
-            WHILE (v16 <= 30) AND NOT v44 AND (Spooler [v16] # 0C) DO
-                v44 := (Spooler [v16] > "9") OR (Spooler [v16] < ".");
-                INC (v16)
+    place := 0;
+    IF FindC (name, "#", place) THEN
+        ExtractCC (name, place + 1, LengthC (name), server);
+        name [place] := 0C;
+        Capitalize (server);
+        IF NOT EqualIgnoringCase (server, Spooler) THEN
+            CopyCC (server, Spooler);
+            place := 0;
+            isName := FALSE;
+            WHILE (place <= 30) AND NOT isName AND (Spooler [place] # 0C) DO
+                isName := (Spooler [place] > "9") OR (Spooler [place] < ".");
+                INC (place)
             END;
-            IF v44 THEN
-                v24 := LengthC (big32);
-                FOR v16 := 0 TO 5 DO
-                    IF v24 < v16 + 1 THEN
-                        big8 [v16] := " "
+            IF isName THEN
+                length := LengthC (server);
+                FOR place := 0 TO 5 DO
+                    IF length < place + 1 THEN
+                        wanted [place] := " "
                     ELSE
-                        big8 [v16] := big32 [v16]
+                        wanted [place] := server [place]
                     END
                 END;
-                v64 := 0;
+                count := 0;
                 REPEAT
-                    INC (v64);
-                    big160 [v64].Handle := Listen (big160 [v64].Answer)
-                UNTIL CARDINAL (big160 [v64].Handle) = 0;
-                DEC (v64);
-                big8 [6] := 1C;
-                big8 [7] := 0C;
-                IF Transmit (0, 159, big8, 8) = 0 THEN
-                    v32 := 0;
-                    FOR r6 := 1 TO v64 DO
-                        v60 := WaitForReply (big160 [r6].Handle, 1000);
-                        IF v60 # NoReply THEN
-                            big16 [0] := CHAR (big160 [r6].Handle);
-                            v8 := TKCALL (7, 17, ADR (big16 [0]));
-                            IF ((big160 [r6].Answer [0] = 0C) OR (big160 [r6].Answer [0] = 3C))
-                                AND (v32 = 0) THEN
-                                v32 := ORD (big16 [3]);
-                                v28 := ORD (big16 [4])
+                    INC (count);
+                    replies [count].Handle := Listen (replies [count].Answer)
+                UNTIL CARDINAL (replies [count].Handle) = 0;
+                DEC (count);
+                wanted [6] := 1C;
+                wanted [7] := 0C;
+                IF Transmit (0, 159, wanted, 8) = 0 THEN
+                    station := 0;
+                    FOR i := 1 TO count DO
+                        status := WaitForReply (replies [i].Handle, 1000);
+                        IF status # NoReply THEN
+                            control [0] := CHAR (replies [i].Handle);
+                            ignored := TKCALL (7, 17, ADR (control [0]));
+                            IF ((replies [i].Answer [0] = 0C) OR (replies [i].Answer [0] = 3C))
+                                AND (station = 0) THEN
+                                station := ORD (control [3]);
+                                network := ORD (control [4])
                             END
                         ELSE
-                            CloseReceive (big160 [r6].Handle)
+                            CloseReceive (replies [i].Handle)
                         END
                     END;
-                    IF v32 = 0 THEN
-                        r4 := FileErrorAbout (BadNetworkID, big32)
+                    IF station = 0 THEN
+                        result := FileErrorAbout (BadNetworkID, server)
                     END
                 ELSE
-                    FOR r6 := 1 TO v64 DO
-                        CloseReceive (big160 [r6].Handle)
+                    FOR i := 1 TO count DO
+                        CloseReceive (replies [i].Handle)
                     END;
-                    r4 := FileError (36)
+                    result := FileError (36)
                 END
             ELSE
-                r4 := ParseStation (Spooler, v28, v32)
+                result := ParseStation (Spooler, network, station)
             END;
-            big4 [0] := 3C;
-            big4 [1] := CHAR (v32);
-            big4 [2] := CHAR (v28);
+            number [0] := 3C;
+            number [1] := CHAR (station);
+            number [2] := CHAR (network);
             (* FAULT: this can't be true, as TKCALL gives a CARDINAL. So if there is no such printer
                server, that isn't an error. *)
-            IF TKCALL (7, 19, ADR (big4 [0])) < 0 THEN
-                r4 := BBCError (REGISTER (1))
+            IF TKCALL (7, 19, ADR (number [0])) < 0 THEN
+                result := BBCError (REGISTER (1))
             END;
-            IF r4 < 0 THEN
+            IF result < 0 THEN
                 Spooler [0] := 0C;
-                RETURN r4
+                RETURN result
             END
         END
     END;
-    r4 := 0;
+    result := 0;
     CASE operation OF
         DevAdd :
             Initialise
     |   DevOpen :
-            r4 := OpenStream (interface^.Mode, name, data, interface^.StreamRef)
+            result := OpenStream (interface^.Mode, name, data, interface^.StreamRef)
     |   DevSaveFile :
-            r4 := StartPrinter ();
-            IF r4 >= 0 THEN
+            result := StartPrinter ();
+            IF result >= 0 THEN
                 Raw := EqualIgnoringCase ("rawlp", name);
                 WITH interface^.Buffer DO
                     IF Length # 0 THEN
-                        v16 := 0;
+                        place := 0;
                         IF CARDINAL (Data) >= 0FFFF0000H THEN
-                            big8x.Address := ADR (Data^ [0]);
-                            WHILE (v16 <= Length - 1) AND (r4 >= 0) DO
-                                v8 := TKCALL (7, 5, ADR (big8x));
-                                r4 := Put (big8x.Byte);
-                                INC (v16);
-                                INC (big8x.Address)
+                            byte.Address := ADR (Data^ [0]);
+                            WHILE (place <= Length - 1) AND (result >= 0) DO
+                                ignored := TKCALL (7, 5, ADR (byte));
+                                result := Put (byte.Byte);
+                                INC (place);
+                                INC (byte.Address)
                             END
                         ELSE
-                            WHILE (v16 <= Length - 1) AND (r4 >= 0) DO
-                                r4 := Put (Data^ [v16]);
-                                INC (v16)
+                            WHILE (place <= Length - 1) AND (result >= 0) DO
+                                result := Put (Data^ [place]);
+                                INC (place)
                             END
                         END;
-                        r4 := Flush ()
+                        result := Flush ()
                     END
                 END;
                 StopPrinter
             END
     |   DevCapabilities :
-            r4 := Describe (name, data, interface^.Capabilities)
+            result := Describe (name, data, interface^.Capabilities)
     |   DevRemove, DevLogon, DevLogoff :
     ELSE
-        r4 := IOError (IllegalOperation)
+        result := IOError (IllegalOperation)
     END;
-    RETURN r4
+    RETURN result
 END PrinterDriver;
 
 (* Acorn: 13FE4 *)
@@ -241,25 +241,25 @@ END Put;
    FAULT: a tab can take the count past 20, and then it never looks again. Acorn: 1404B *)
 PROCEDURE Flush () : INTEGER;
 VAR
-    result : INTEGER;
+    ignored : INTEGER;
     ch : CHAR;
     i : CARDINAL;
-    r4 : INTEGER;
+    result : INTEGER;
 BEGIN
-    r4 := 0;
+    result := 0;
     OSByte (3, 26);
     i := 0;
-    WHILE (i < Used) AND (r4 >= 0) DO
+    WHILE (i < Used) AND (result >= 0) DO
         ch := Buffer [i];
         INC (i);
         IF NOT Raw AND (ch = 11C) THEN
             REPEAT
-                result := TKCALL (1, 32);
+                ignored := TKCALL (1, 32);
                 INC (Column);
                 INC (SinceEscape)
             UNTIL IsTab (Column)
         ELSE
-            result := TKCALL (1, CARDINAL (ch));
+            ignored := TKCALL (1, CARDINAL (ch));
             IF ch = 12C THEN
                 Column := 0
             ELSE
@@ -271,33 +271,33 @@ BEGIN
             SinceEscape := 0;
             (* FAULT: this can't be true either. *)
             IF TKCALL (6, 0, 1) < 0 THEN
-                r4 := IOError (PrinterNotAvailable)
+                result := IOError (PrinterNotAvailable)
             END
         END
     END;
     Used := 0;
     OSByte (3, 4);
-    RETURN r4
+    RETURN result
 END Flush;
 
 (* Turns the printer on. Acorn: 140F2 *)
 PROCEDURE StartPrinter () : INTEGER;
 VAR
     result : INTEGER;
-    r6 : INTEGER;
-    r5 : CARDINAL;
+    other : INTEGER;
+    streams : CARDINAL;
 BEGIN
     IF InUse THEN
         RETURN IOError (PrinterInUse)
     END;
-    r6 := TKCALL (6, 3, 0);
-    r5 := REGISTER (2);
+    other := TKCALL (6, 3, 0);
+    streams := REGISTER (2);
     result := TKCALL (1, 2);
-    r6 := TKCALL (6, 0, 1);
-    IF (result < 0) OR (r6 < 0) THEN
+    other := TKCALL (6, 0, 1);
+    IF (result < 0) OR (other < 0) THEN
         result := IOError (PrinterNotAvailable)
     END;
-    r6 := TKCALL (6, 3, r5);
+    other := TKCALL (6, 3, streams);
     IF result >= 0 THEN
         InUse := TRUE
     END;
@@ -307,14 +307,14 @@ END StartPrinter;
 (* Acorn: 14166 *)
 PROCEDURE StopPrinter;
 VAR
-    result : INTEGER;
-    r6 : CARDINAL;
+    ignored : INTEGER;
+    streams : CARDINAL;
     unused : CARDINAL;
 BEGIN
-    result := TKCALL (6, 3, 0);
-    r6 := REGISTER (2);
-    result := TKCALL (1, 3);
-    result := TKCALL (6, 3, r6);
+    ignored := TKCALL (6, 3, 0);
+    streams := REGISTER (2);
+    ignored := TKCALL (1, 3);
+    ignored := TKCALL (6, 3, streams);
     InUse := FALSE
 END StopPrinter;
 
