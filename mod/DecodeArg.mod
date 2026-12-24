@@ -1550,15 +1550,13 @@ BEGIN
                     FirstError := UserError (34, "")
                 ELSE
                     GetName (big44, v36);
-                    IF r6 THEN
-                        IF FindArgument (arguments, big44, ArgumentTypeSet{StateType, IntegerType,
-                            CardinalType, BooleanType, FileType, RestType, LiteralType,
-                            StringType}, keyword) >= 0 THEN
+                    IF r6 AND (FindArgument (arguments, big44, ArgumentTypeSet{StateType, IntegerType,
+                        CardinalType, BooleanType, FileType, RestType, LiteralType, StringType},
+                        keyword) >= 0) THEN
                         IF noExtension AND (keyword^.Type # FileType) THEN
                             FirstError := KeyError (36, "")
                         END;
                         AddValues (keyword)
- END
                     ELSIF NOT noExtension AND (GetGlobalString (buffer, valueLength, big44) >= 0)
                         THEN
                         Add
