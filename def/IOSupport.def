@@ -45,10 +45,8 @@ PROCEDURE NewBuffer (stream : StreamBlockPtr; size : CARDINAL) : BOOLEAN;
 
 PROCEDURE DisposeBuffer (stream : StreamBlockPtr);
 
-(* Adds the devices that every program has. If one can't be added, it is left out. The original
-   also adds those for files here, and makes the filing system that the BBC Micro is using the
-   default device. Here disc/filing_device.c does that, serial_device.c adds the printer and the
-   serial port, and store_device.c adds the store. *)
+(* Adds the devices that every program has, and makes the filing system that the BBC Micro is using the
+   default device. *)
 PROCEDURE AddAllDevices;
 
 END IOSupport.
