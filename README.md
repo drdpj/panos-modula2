@@ -11,7 +11,7 @@ It is a replica. **Nothing is repaired**: Acorn's faults are kept, and are marke
 All 56 modules are written: 47 in Modula-2 and 9 in assembler. [STATUS.md](STATUS.md) lists them. In the linked program, all the tables, links and data are the same as in Acorn's. What differs is the code of ten modules, in about 50 procedures.
 
 - **Where a procedure isn't the same**, it is nearly always the size of a branch, or which of the scratch registers R0 to R3 is used. In `File`, from `GetDirEntry` to the end, Acorn's compiler no longer remembered what was in those, and ours does. The compiler is a likely reason (see below).
-- **Many local variables have no real name yet**, and are called after their register or place, such as `r7` or `v12`. Most of these are in the larger modules.
+- **The names of most local variables are ours**, as the program doesn't have them.
 
 `python tools/compare.py` compares each procedure in Modula-2. One is "the same" when all its bytes are, and everything that it calls or uses is the same too. `tools/compare_asm.py` does it for the assembler modules, and `tools/link.py` for the whole program.
 
