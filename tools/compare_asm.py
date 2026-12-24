@@ -22,7 +22,8 @@ class Assembled:
     def __init__(self, name):
         text = (HERE / 'asm' / f'{name}.asm').read_text('latin1')
         self.name = name
-        self.number = int(re.search(r'module (\d+)\s+of', text)[1])
+        number = re.search(r'This is module (\d+)\s+of', text)
+        self.number = int(number[1]) if number else 0  # one that has only data has none
         self.aof = Aof((OUT / f'{name}.aof').read_bytes())
         self.base = {}
         for area, flags in self.aof.flags.items():
@@ -63,8 +64,6 @@ class Everything:
 
     def data(self, module, name, offset):
         owners = [a for a in self.assembled.values() if name in a.aof.data_symbols]
-        if name == '$$IMAGE_END$$':
-            return image().base[5] + image().h['uninit'] + offset
         it = self.assembled.get(module) or (owners[0] if owners and not module else None)
         if not (it or module):
             return 0
@@ -119,6 +118,8 @@ def differences(it, everything):
                 f'{len(wrong)} bytes of area {area} differ, first at {base + o:05X} (+{o:X}): '
                 f'{bytes(mem[base + o : base + o + 8]).hex(" ")}, ours {bytes(content[o : o + 8]).hex(" ")}'
             )
+    if not it.number:
+        return out
     start, end = acorn.module_range(it.number)
     if end > start and end - start - len(it.aof.areas[it.code]) not in range(4):
         out.append(f'the code has {end - start} bytes, ours {len(it.aof.areas[it.code])}')

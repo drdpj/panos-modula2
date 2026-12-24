@@ -1,7 +1,7 @@
 """Read the object file (-aof) that Acorn's Modula-2 compiler or its assembler writes for one module."""
 
 CODE, STRINGS = 2, 3
-SIZES, STATIC_BASE, ENTRY = 0x0A, 0x0F, 0x10
+SIZES, STATIC_BASE, ENTRY, HANDLER = 0x0A, 0x0F, 0x10, 0x11
 AREA_HEADER, SYMBOL, LINK, PLACE, BYTES, ADDRESS, END = 0x04, 0x05, 0x09, 0x06, 0x07, 0x0B, 0x02
 KIND_NUMBER = 0
 KIND_AREA, KIND_CODE, KIND_IMPORT_DATA, KIND_IMPORT_CODE, KIND_LOCAL_CODE = 1, 2, 3, 4, 5
@@ -61,6 +61,8 @@ class Aof:
                 self.static_base = self.byte(), self.number()
             elif tag == ENTRY:  # where the program begins
                 self.entry = self.number()
+            elif tag == HANDLER:
+                self.handler = self.number()
             elif tag == SYMBOL:
                 kind, where = self.byte(), self.number()
                 if kind == KIND_CODE:
