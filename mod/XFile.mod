@@ -49,13 +49,13 @@ END XSetWorkingDirectory;
 PROCEDURE XGetWorkingDirectory(VAR Path: ARRAY OF CHAR): CARDINAL;
 VAR
     result : INTEGER;
-    v8 : CARDINAL;
+    length : CARDINAL;
 BEGIN
-    result := GetWorkingDirectory (Path, v8);
+    result := GetWorkingDirectory (Path, length);
     IF result < 0 THEN
         SystemSignal (result, 2)
     END;
-    RETURN v8
+    RETURN length
 END XGetWorkingDirectory;
 
 (* Acorn: 16F9A *)
@@ -223,26 +223,26 @@ PROCEDURE XPhysicalFileName(VAR FilingSystem    : ARRAY OF CHAR;
                             filename: ARRAY OF CHAR): CARDINAL;
 VAR
     result : INTEGER;
-    v8 : CARDINAL;
+    length : CARDINAL;
 BEGIN
-    result := File.PhysicalFileName (FilingSystem, v8, PhysicalFileName, Length2, filename);
+    result := File.PhysicalFileName (FilingSystem, length, PhysicalFileName, Length2, filename);
     IF result < 0 THEN
         SystemSignal (result, 7)
     END;
-    RETURN v8
+    RETURN length
 END XPhysicalFileName;
 
 (* Acorn: 17165 *)
 PROCEDURE XStoreFileAddress (VAR Length : CARDINAL; filename : ARRAY OF CHAR) : ADDRESS;
 VAR
     result : INTEGER;
-    v8 : ADDRESS;
+    address : ADDRESS;
 BEGIN
-    result := StoreFileAddress (v8, Length, filename);
+    result := StoreFileAddress (address, Length, filename);
     IF result < 0 THEN
         SystemSignal (result, 3)
     END;
-    RETURN v8
+    RETURN address
 END XStoreFileAddress;
 
 (* Acorn: 1718A *)
@@ -268,13 +268,13 @@ PROCEDURE XGetDirEntry( VAR filename: ARRAY OF CHAR;
                         handle     : DirHandle): CARDINAL;
 VAR
     result : INTEGER;
-    v8 : CARDINAL;
+    length : CARDINAL;
 BEGIN
-    result := GetDirEntry (filename, v8, infoRec, index, handle);
+    result := GetDirEntry (filename, length, infoRec, index, handle);
     IF result < 0 THEN
         SystemSignal (result, 5)
     END;
-    RETURN v8
+    RETURN length
 END XGetDirEntry;
 
 (* Acorn: 171E1 *)
@@ -321,13 +321,13 @@ PROCEDURE XFileReplace (VAR Result : ARRAY OF CHAR; Old : ARRAY OF CHAR; Name : 
                         New : ARRAY OF CHAR) : CARDINAL;
 VAR
     result : INTEGER;
-    v8 : CARDINAL;
+    length : CARDINAL;
 BEGIN
-    result := FileReplace (Result, v8, Old, Name, New);
+    result := FileReplace (Result, length, Old, Name, New);
     IF result < 0 THEN
         SystemSignal (result, 8)
     END;
-    RETURN v8
+    RETURN length
 END XFileReplace;
 
 BEGIN
