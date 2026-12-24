@@ -101,21 +101,21 @@ END SetTabStops;
 PROCEDURE GetTabStops (VAR TabString : ARRAY OF CHAR) : INTEGER;
 VAR
     i : CARDINAL;
-    r5 : CARDINAL;
+    length : CARDINAL;
 BEGIN
-    r5 := HIGH (TabString) + 1;
-    IF r5 > 256 THEN
-        r5 := 256
+    length := HIGH (TabString) + 1;
+    IF length > 256 THEN
+        length := 256
     END;
-    FOR i := 1 TO r5 DO
+    FOR i := 1 TO length DO
         IF In (i - 1, Tabs) THEN
             TabString [i - 1] := "*"
         ELSE
             TabString [i - 1] := " "
         END
     END;
-    IF r5 <= HIGH (TabString) THEN
-        TabString [r5] := 0C
+    IF length <= HIGH (TabString) THEN
+        TabString [length] := 0C
     END;
     RETURN 0
 END GetTabStops;
@@ -126,84 +126,84 @@ PROCEDURE SplitName (name : ARRAY OF CHAR; VAR entry : DevicePtr; VAR device, pa
                      indirect : BOOLEAN; VAR isStream : BOOLEAN; check : BOOLEAN;
                      wild : BOOLEAN) : INTEGER;
 VAR
-    v4 : CARDINAL;
-    r7 : INTEGER;
-    v12 : DevicePtr;
-    v16 : CARDINAL;
-    big12 : ARRAY [0..9] OF CHAR;
-    r6 : CARDINAL;
-    r4 : CARDINAL;
+    place : CARDINAL;
+    result : INTEGER;
+    before : DevicePtr;
+    hash : CARDINAL;
+    type : ARRAY [0..9] OF CHAR;
+    pathLength : CARDINAL;
+    length : CARDINAL;
 
     (* The global string Context$xxx can give another name for the device xxx, with a path to go
        in front of the rest. Such names can follow one another, up to ten times. Acorn: 06FCC *)
     PROCEDURE ReplaceAliases (VAR device, path : ARRAY OF CHAR) : INTEGER;
     VAR
-        v4 : CARDINAL;
-        v8 : CARDINAL;
+        colon : CARDINAL;
+        length : CARDINAL;
         buffer : ARRAY [0..36] OF CHAR;
-        big256 : ARRAY [0..254] OF CHAR;
-        r7 : CARDINAL;
+        value : ARRAY [0..254] OF CHAR;
+        count : CARDINAL;
     BEGIN
-        r7 := 0;
+        count := 0;
         LOOP
             IF LengthC (device) > 29 THEN
                 RETURN 0
             END;
             ConcatCC ("Context$", device, buffer);
-            IF GetGlobalString (big256, v8, buffer) < 0 THEN
+            IF GetGlobalString (value, length, buffer) < 0 THEN
                 RETURN 0
             END;
-            INC (r7);
-            IF r7 > 10 THEN
+            INC (count);
+            IF count > 10 THEN
                 RETURN IOErrorAbout (BadAlias, name)
             END;
-            v4 := 1;
-            IF FindC (big256, ":", v4) THEN
-                IF v4 > (HIGH (device) + 1) THEN
+            colon := 1;
+            IF FindC (value, ":", colon) THEN
+                IF colon > (HIGH (device) + 1) THEN
                     RETURN IOErrorAbout (BadAlias, name)
                 END;
-                ExtractCC (big256, 0, v4, device);
-                ExtractCC (big256, v4 + 1, v8, big256)
+                ExtractCC (value, 0, colon, device);
+                ExtractCC (value, colon + 1, length, value)
             ELSE
                 device [0] := 0C;
-                v4 := 0
+                colon := 0
             END;
-            IF LengthC (big256) + LengthC (path) > (HIGH (path) + 1) THEN
+            IF LengthC (value) + LengthC (path) > (HIGH (path) + 1) THEN
                 RETURN IOErrorAbout (BadAlias, name)
             END;
-            ConcatCC (big256, path, path);
-            IF v4 = 0 THEN
+            ConcatCC (value, path, path);
+            IF colon = 0 THEN
                 RETURN 0
             END
         END
     END ReplaceAliases;
 
 BEGIN
-    r4 := LengthC (name);
-    v4 := 1;
-    IF NOT FindC (name, ":", v4) THEN
-        IF r4 > (HIGH (path) + 1) THEN
+    length := LengthC (name);
+    place := 1;
+    IF NOT FindC (name, ":", place) THEN
+        IF length > (HIGH (path) + 1) THEN
             RETURN IOErrorAbout (BadDeviceData, name)
         END;
         CopyCC (name, path);
         device [0] := 0C
     ELSE
-        IF v4 > (HIGH (device) + 1) THEN
+        IF place > (HIGH (device) + 1) THEN
             RETURN IOErrorAbout (BadDeviceName, name)
         END;
-        ExtractCC (name, 0, v4, device);
-        IF r4 - v4 > (HIGH (path) + 1) THEN
+        ExtractCC (name, 0, place, device);
+        IF length - place > (HIGH (path) + 1) THEN
             RETURN IOErrorAbout (BadDeviceData, name)
         END;
-        ExtractCC (name, v4 + 1, r4, path);
-        r7 := ReplaceAliases (device, path);
-        IF r7 < 0 THEN
-            RETURN r7
+        ExtractCC (name, place + 1, length, path);
+        result := ReplaceAliases (device, path);
+        IF result < 0 THEN
+            RETURN result
         END
     END;
-    r6 := LengthC (path);
-    IF (r6 # 0) AND (path [r6 - 1] = ".") AND ((r6 < 3) OR (path [r6 - 2] # ".")) THEN
-        path [r6 - 1] := 0C
+    pathLength := LengthC (path);
+    IF (pathLength # 0) AND (path [pathLength - 1] = ".") AND ((pathLength < 3) OR (path [pathLength - 2] # ".")) THEN
+        path [pathLength - 1] := 0C
     END;
     IF indirect AND (device [0] # 0C) THEN
         isStream := TRUE;
@@ -222,21 +222,21 @@ BEGIN
     END;
     isStream := FALSE;
     IF check THEN
-        r7 := CheckPath (path, wild);
-        IF r7 < 0 THEN
-            RETURN r7
+        result := CheckPath (path, wild);
+        IF result < 0 THEN
+            RETURN result
         END
     END;
-    v16 := 0;
-    IF FindC (device, "#", v16) THEN
+    hash := 0;
+    IF FindC (device, "#", hash) THEN
     END;
-    IF v16 > 10 THEN
+    IF hash > 10 THEN
         RETURN IOErrorAbout (BadDeviceName, device)
     END;
-    ExtractCC (device, 0, v16, big12);
-    ExtractCC (device, v16, LengthC (device), device);
-    IF FindDevice (big12, v12, entry) THEN
-        IF v16 = 0 THEN
+    ExtractCC (device, 0, hash, type);
+    ExtractCC (device, hash, LengthC (device), device);
+    IF FindDevice (type, before, entry) THEN
+        IF hash = 0 THEN
             entry := DefaultDevice;
             IF DefaultDevice = NIL THEN
                 RETURN IOErrorAbout (BadDeviceName, device)
@@ -249,11 +249,11 @@ BEGIN
             IF NOT indirect THEN
                 isStream := TRUE
             END;
-            ConcatCC (big12, device, device)
+            ConcatCC (type, device, device)
         END;
         RETURN 0
     END;
-    ConcatCC (big12, device, device);
+    ConcatCC (type, device, device);
     IF indirect THEN
         RETURN IOErrorAbout (BadDeviceName, device)
     END;
@@ -263,12 +263,12 @@ END SplitName;
 (* Returns false if there is no room for it. Acorn: 073AF *)
 PROCEDURE NewBuffer (stream : StreamBlockPtr; size : CARDINAL) : BOOLEAN;
 VAR
-    r6 : BOOLEAN;
+    ok : BOOLEAN;
 BEGIN
     WITH stream^.Buffer DO
         ALLOCATE (Data, size);
-        r6 := Data # NIL;
-        IF NOT r6 THEN
+        ok := Data # NIL;
+        IF NOT ok THEN
             BufferSize := 0
         ELSE
             BufferSize := size
@@ -277,7 +277,7 @@ BEGIN
         ValidBytes := 0;
         FilePointer := 0
     END;
-    RETURN r6
+    RETURN ok
 END NewBuffer;
 
 (* Acorn: 073E6 *)
@@ -290,22 +290,17 @@ BEGIN
     END
 END DisposeBuffer;
 
-(* Adds the devices that every program has. If one can't be added, it is left out. The original
-   also adds those for files here, and makes the filing system that the BBC Micro is using the
-   default device. Here disc/filing_device.c does that, serial_device.c adds the printer and the
-   serial port, and store_device.c adds the store. Acorn: 07414 *)
+(* Adds the devices that every program has, and makes the filing system that the BBC Micro is using the
+   default device. Acorn: 07414 *)
 PROCEDURE AddAllDevices;
 VAR
-    r7 : INTEGER;
-    r6 : CARDINAL;
-    big12 : ARRAY [0..9] OF CHAR;
-    v16 : DevicePtr;
-    v20 : DevicePtr;
+    result : INTEGER;
+    system : CARDINAL;
+    name : ARRAY [0..9] OF CHAR;
+    device : DevicePtr;
+    before : DevicePtr;
 
-    (* Adds the devices that every program has. If one can't be added, it is left out. The
-       original also adds those for files here, and makes the filing system that the BBC Micro is
-       using the default device. Here disc/filing_device.c does that, serial_device.c adds the
-       printer and the serial port, and store_device.c adds the store. Acorn: 073FF *)
+    (* One that can't be added is left out. Acorn: 073FF *)
     PROCEDURE Add (name : ARRAY OF CHAR; driver : DevProc);
     VAR
         result : INTEGER;
@@ -314,8 +309,8 @@ VAR
     END Add;
 
 BEGIN
-    r7 := TKCALL (12, 0, 0);
-    r6 := REGISTER (1);
+    result := TKCALL (12, 0, 0);
+    system := REGISTER (1);
     Add ("null", NullDriver);
     Add ("rawvdu", ConsoleDriver);
     Add ("rawkb", ConsoleDriver);
@@ -333,9 +328,9 @@ BEGIN
     Add ("nfs", HostDriver);
     Add ("adfs", HostDriver);
     Add ("", HostDriver);
-    r7 := NameOfFilingSystem (r6, big12);
-    IF FindDevice (big12, v20, v16) THEN
-        DefaultDevice := v16
+    result := NameOfFilingSystem (system, name);
+    IF FindDevice (name, before, device) THEN
+        DefaultDevice := device
     END
 END AddAllDevices;
 
