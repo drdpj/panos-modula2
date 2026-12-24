@@ -11,6 +11,7 @@ a Python file that gives names and comments:
     entries = [address]           more places where code begins
     texts = [address]             more texts, with their length in front
     bytes = {address: (size, how many)}  tables of numbers
+    chars = {address: (size, how many)}  tables of short texts
     fields = [(from, to, {operand: name})]  names for operands in a part of the code"""
 
 import re
@@ -44,6 +45,8 @@ class Draft:
             self.text_at(at)
         self.bytes = notes.get('bytes', {})
         self.fields = notes.get('fields', [])
+        self.chars = notes.get('chars', {})
+        self.bytes.update(self.chars)
         self.follow([*self.entries(), *notes.get('entries', [])])
         self.follow_gaps()
 
@@ -62,7 +65,9 @@ class Draft:
     def follow(self, queue):
         while queue:
             at = queue.pop()
-            while self.start <= at < self.end and at not in self.code and at not in self.texts:
+            while self.start <= at < self.end and not any(
+                at in known for known in (self.code, self.texts, self.bytes)
+            ):
                 ((_, size, text),) = ins(self.r, at, 1)
                 if text == '???' or (text.startswith('.byte') and 'MOVMD' not in text):
                     break
@@ -71,7 +76,7 @@ class Draft:
                     target = int(m[1], 16)
                     if text.startswith(('MOVZBD *', 'ADDR *')) and 'TOS' in text:
                         self.maybe_text(at, size, target)
-                    elif text.startswith(('ADDR', 'MOV')):
+                    elif text.startswith(('ADDR', 'MOV', 'CHECK')):
                         self.names.setdefault(target, f'L_{target:05X}')
                     elif not text.startswith('CASE'):
                         queue.append(target)
@@ -124,7 +129,9 @@ class Draft:
         width = 1 if text[4] == 'B' else 2
         begin = at + int(re.search(r'\*\+(\d+)', text)[1])
         places, here = [], begin
-        while here < min([self.end, *(p for p in places if p > at)]) and here not in self.names:
+        while here < min([self.end, *(p for p in places if p > at)]) and (
+            here == begin or here not in self.names
+        ):
             value = int.from_bytes(self.r.mem[here : here + width], 'little', signed=True)
             places.append(at + value)
             here += width
@@ -158,6 +165,8 @@ class Draft:
             return f'{constant(m[1])}({self.data.get(int(m[2]), m[2])}(SB)){tail}'
         if m := re.fullmatch(r'(\d+)\(SB\)', body):
             return f'{self.data.get(int(m[1]), m[1])}(SB){tail}'
+        if re.fullmatch('F[0-7]', body):
+            return body
         if re.fullmatch(NUMBER, body):
             return '=' + constant(body)
         return re.sub(r"H'([0-9A-F]+)", r'#x\1', body) + tail
@@ -174,12 +183,16 @@ class Draft:
             return what, ', '.join([self.operand(p, None) for p in parts[:2]] + parts[2:])
         if what == 'SVC':
             return 'SVC', int(rest)
-        if what in ('RXP', 'RET', 'RETT', 'ENTER', 'EXIT', 'SAVE', 'RESTORE', 'SKPSB'):
+        if what.startswith('SKPS') and rest:
+            return what, f'[{rest}]'
+        if what in ('RXP', 'RET', 'RETT', 'ENTER', 'EXIT', 'SAVE', 'RESTORE'):
             return what, rest
         if not rest:
             return what, ''
         parts = re.split(r',\s*(?![^\[]*\])', rest)
-        return what, ', '.join(self.operand(p, target) for p in parts)
+        plain = 2 if what.startswith(('EXTS', 'INSS')) else 1 if what.startswith(('EXT', 'INS')) else 0
+        out = [self.operand(p, target) for p in parts]
+        return what, ', '.join(o.lstrip('=') if i >= len(out) - plain else o for i, o in enumerate(out))
 
     def lines(self):
         at = self.start
@@ -219,6 +232,10 @@ class Draft:
                 width, count = self.bytes[at]
                 size = width * count
                 for i in range(at, at + size, width):
+                    if at in self.chars:
+                        text = bytes(self.r.mem[i : i + width]).decode('latin1')
+                        yield f"\tDCB\t'{self.quoted(text)}'"
+                        continue
                     value = int.from_bytes(self.r.mem[i : i + width], 'little')
                     yield f'\tDC{"BWDD"[width - 1]}\t#x{value:X}'
             else:

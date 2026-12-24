@@ -15,7 +15,7 @@ from aof import Aof
 from compare import sources
 from m2 import OUT
 
-IS_CODE, IS_READ = 0x08, 0x01  # bits of an area's flags
+IS_CODE, IS_READ, IS_EMPTY = 0x08, 0x01, 0x40  # bits of an area's flags
 
 
 class Assembled:
@@ -29,7 +29,7 @@ class Assembled:
             if flags & IS_CODE:
                 self.code = area
                 self.base[area] = image().mods[self.number - 1]['code']
-            elif not flags & IS_READ and 'DEFSB' in text:
+            elif not flags & (IS_READ | IS_EMPTY) and 'DEFSB' in text:
                 self.base[area] = acorn.data_range(self.number)[0]
         for area, at in re.findall(r'Area (\d+), \w+, at Acorn: ([0-9A-F]{5})', text):
             self.base[int(area)] = int(at, 16)
@@ -63,6 +63,8 @@ class Everything:
 
     def data(self, module, name, offset):
         owners = [a for a in self.assembled.values() if name in a.aof.data_symbols]
+        if name == '$$IMAGE_END$$':
+            return image().base[5] + image().h['uninit'] + offset
         it = self.assembled.get(module) or (owners[0] if owners and not module else None)
         if not (it or module):
             return 0
@@ -102,6 +104,8 @@ def differences(it, everything):
             out.append(f'area {area} has no known place')
             continue
         base = it.base[area]
+        if it.aof.flags[area] & IS_EMPTY:
+            continue
         addresses = {o: w for (a, o), w in it.aof.addresses.items() if a == area}
         for o, what in addresses.items():
             ours, theirs = everything.word(it, what), image().u32(base + o)
