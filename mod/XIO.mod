@@ -223,22 +223,22 @@ END XCurrentByte;
 PROCEDURE XBlockRead(BockLength: CARDINAL; BufferAddress: ADDRESS): CARDINAL;
 VAR
     result : INTEGER;
-    v8 : CARDINAL;
+    count : CARDINAL;
 BEGIN
-    result := BlockRead (v8, BockLength, BufferAddress);
+    result := BlockRead (count, BockLength, BufferAddress);
     IF result < 0 THEN
         SystemSignal (result, 2)
     END;
-    RETURN v8
+    RETURN count
 END XBlockRead;
 
 (* Unlike BlockWrite, this does not say how much was written. Acorn: 13383 *)
 PROCEDURE XBlockWrite(BlockLength: CARDINAL; BufferAddress: ADDRESS);
 VAR
     result : INTEGER;
-    v8 : CARDINAL;
+    count : CARDINAL;
 BEGIN
-    result := BlockWrite (v8, BlockLength, BufferAddress);
+    result := BlockWrite (count, BlockLength, BufferAddress);
     IF result < 0 THEN
         SystemSignal (result, 2)
     END
@@ -284,13 +284,13 @@ PROCEDURE XSBlockRead(StreamNumber: CARDINAL; BlockLength: CARDINAL;
                         BufferAddress: ADDRESS): CARDINAL;
 VAR
     result : INTEGER;
-    v8 : CARDINAL;
+    count : CARDINAL;
 BEGIN
-    result := SBlockRead (v8, StreamNumber, BlockLength, BufferAddress);
+    result := SBlockRead (count, StreamNumber, BlockLength, BufferAddress);
     IF result < 0 THEN
         SystemSignal (result, 3)
     END;
-    RETURN v8
+    RETURN count
 END XSBlockRead;
 
 (* Unlike SBlockWrite, this does not say how much was written. Acorn: 13414 *)
@@ -298,9 +298,9 @@ PROCEDURE XSBlockWrite(StreamNumber: CARDINAL; BlockLength: CARDINAL;
                         BufferAddress: ADDRESS);
 VAR
     result : INTEGER;
-    v8 : CARDINAL;
+    count : CARDINAL;
 BEGIN
-    result := SBlockWrite (v8, StreamNumber, BlockLength, BufferAddress);
+    result := SBlockWrite (count, StreamNumber, BlockLength, BufferAddress);
     IF result < 0 THEN
         SystemSignal (result, 3)
     END
@@ -310,13 +310,13 @@ END XSBlockWrite;
 PROCEDURE XGetFileOffset(StreamNumber: CARDINAL): CARDINAL;
 VAR
     result : INTEGER;
-    v8 : CARDINAL;
+    offset : CARDINAL;
 BEGIN
-    result := GetFileOffset (v8, StreamNumber);
+    result := GetFileOffset (offset, StreamNumber);
     IF result < 0 THEN
         SystemSignal (result, 1)
     END;
-    RETURN v8
+    RETURN offset
 END XGetFileOffset;
 
 (* Acorn: 13453 *)
@@ -334,13 +334,13 @@ END XSetFileOffset;
 PROCEDURE XBytesOutstanding(StreamNumber: CARDINAL): CARDINAL;
 VAR
     result : INTEGER;
-    v8 : CARDINAL;
+    count : CARDINAL;
 BEGIN
-    result := BytesOutstanding (v8, StreamNumber);
+    result := BytesOutstanding (count, StreamNumber);
     IF result < 0 THEN
         SystemSignal (result, 1)
     END;
-    RETURN v8
+    RETURN count
 END XBytesOutstanding;
 
 (* Acorn: 1348C *)
@@ -436,14 +436,14 @@ END XSetTabs;
 (* Returns the length of the string. Acorn: 13568 *)
 PROCEDURE XGetTabs(VAR TabString: ARRAY OF CHAR): CARDINAL;
 VAR
-    v4 : CARDINAL;
+    length : CARDINAL;
     result : INTEGER;
 BEGIN
-    result := GetTabs (TabString, v4);
+    result := GetTabs (TabString, length);
     IF result < 0 THEN
         SystemSignal (result, 2)
     END;
-    RETURN v4
+    RETURN length
 END XGetTabs;
 
 BEGIN
