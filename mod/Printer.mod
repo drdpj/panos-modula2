@@ -31,7 +31,7 @@ TYPE
     END;
 
 VAR
-    Buffer : POINTER TO ARRAY [0..BufferSize-1] OF CHAR;
+    Buffer : ARRAY [0..BufferSize-1] OF CHAR;
     Used : CARDINAL;
     InUse : BOOLEAN;
     Raw : BOOLEAN;
@@ -65,14 +65,14 @@ VAR
     (* Makes ready for the answer of a machine that has a printer. Acorn: 13BCC *)
     PROCEDURE Listen (VAR answer : ARRAY OF CHAR) : CARDINAL;
     VAR
-                big24 : ReceiveBlock;
+            big24 : ReceiveBlock;
     BEGIN
-                big24.Station := 0;
-                big24.Network := 0;
-                big24.Port := 158;
-                big24.Buffer := ADR (answer);
-                big24.Length := LengthC (answer);
-                RETURN OpenReceive (big24)
+            big24.Station := 0;
+            big24.Network := 0;
+            big24.Port := 158;
+            big24.Buffer := ADR (answer [0]);
+            big24.Length := LengthC (answer);
+            RETURN OpenReceive (big24)
     END Listen;
 
 BEGIN
@@ -102,7 +102,7 @@ BEGIN
                 REPEAT
                     INC (v64);
                     big160 [v64].Handle := Listen (big160 [v64].Answer)
-                UNTIL big160 [v64].Handle = 0;
+                UNTIL CARDINAL (big160 [v64].Handle) = 0;
                 DEC (v64);
                 big8 [6] := 1C;
                 big8 [7] := 0C;
@@ -137,6 +137,8 @@ BEGIN
             big4 [0] := 3C;
             big4 [1] := CHAR (v32);
             big4 [2] := CHAR (v28);
+            (* FAULT: this can't be true, as TKCALL gives a CARDINAL. So if there is no such printer
+               server, that isn't an error. *)
             IF TKCALL (7, 19, ADR (big4 [0])) < 0 THEN
                 r4 := BBCError (REGISTER (1))
             END;
@@ -156,20 +158,20 @@ BEGIN
             r4 := StartPrinter ();
             IF r4 >= 0 THEN
                 Raw := EqualIgnoringCase ("rawlp", name);
-                WITH interface^ DO
-                    IF Buffer.Length # 0 THEN
+                WITH interface^.Buffer DO
+                    IF Length # 0 THEN
                         v16 := 0;
-                        IF CARDINAL (Buffer.Data) >= 0FFFF0000H THEN
-                            big8x.Address := ADDRESS (Buffer.Data);
-                            WHILE (v16 <= Buffer.Length - 1) AND (r4 >= 0) DO
+                        IF CARDINAL (Data) >= 0FFFF0000H THEN
+                            big8x.Address := ADR (Data^ [0]);
+                            WHILE (v16 <= Length - 1) AND (r4 >= 0) DO
                                 v8 := TKCALL (7, 5, ADR (big8x));
                                 r4 := Put (big8x.Byte);
                                 INC (v16);
                                 INC (big8x.Address)
                             END
                         ELSE
-                            WHILE (v16 <= Buffer.Length - 1) AND (r4 >= 0) DO
-                                r4 := Put (Buffer.Data^ [v16]);
+                            WHILE (v16 <= Length - 1) AND (r4 >= 0) DO
+                                r4 := Put (Data^ [v16]);
                                 INC (v16)
                             END
                         END;
@@ -179,7 +181,7 @@ BEGIN
                 StopPrinter
             END
     |   DevCapabilities :
-            Describe (name, data, interface^.Capabilities)
+            r4 := Describe (name, data, interface^.Capabilities)
     |   DevRemove, DevLogon, DevLogoff :
     ELSE
         r4 := IOError (IllegalOperation)
@@ -229,14 +231,14 @@ BEGIN
             RETURN r7
         END
     END;
-    Buffer^ [Used] := ch;
+    Buffer [Used] := ch;
     INC (Used);
     RETURN 0
 END Put;
 
-(* Prints what is in the buffer. FAULT: this checks for Escape after 20 characters, but does
-   nothing about it. A tab can also take the count past 20, and then it never checks again.
-   Acorn: 1404B *)
+(* Prints what is in the buffer. After 20 characters it looks for Escape.
+
+   FAULT: a tab can take the count past 20, and then it never looks again. Acorn: 1404B *)
 PROCEDURE Flush () : INTEGER;
 VAR
     r7 : INTEGER;
@@ -248,7 +250,7 @@ BEGIN
     OSByte (3, 26);
     r5 := 0;
     WHILE (r5 < Used) AND (r4 >= 0) DO
-        r6 := Buffer^ [r5];
+        r6 := Buffer [r5];
         INC (r5);
         IF NOT Raw AND (r6 = 11C) THEN
             REPEAT
@@ -257,7 +259,7 @@ BEGIN
                 INC (SinceEscape)
             UNTIL IsTab (Column)
         ELSE
-            r7 := TKCALL (1, ORD (r6));
+            r7 := TKCALL (1, CARDINAL (r6));
             IF r6 = 12C THEN
                 Column := 0
             ELSE
@@ -267,6 +269,7 @@ BEGIN
         END;
         IF SinceEscape = 20 THEN
             SinceEscape := 0;
+            (* FAULT: this can't be true either. *)
             IF TKCALL (6, 0, 1) < 0 THEN
                 r4 := IOError (PrinterNotAvailable)
             END
@@ -344,7 +347,7 @@ BEGIN
 END OpenStream;
 
 (* Acorn: 141F3 *)
-PROCEDURE Describe (name, data : ARRAY OF CHAR; VAR capabilities : IOCapabilities);
+PROCEDURE Describe (name, data : ARRAY OF CHAR; VAR capabilities : IOCapabilities) : INTEGER;
 BEGIN
     IF EqualIgnoringCase ("rawlp", name) THEN
         capabilities.Operations := OperationBitsSet{OPOutput}
@@ -353,7 +356,8 @@ BEGIN
     END;
     capabilities.LeafNameLength := 15;
     capabilities.DeviceWidth := 132;
-    capabilities.DeviceHeight := 66
+    capabilities.DeviceHeight := 66;
+    RETURN 0
 END Describe;
 
 (* Acorn: 1422C *)
@@ -385,7 +389,7 @@ BEGIN
             StopPrinter
     |   IOWrite :
             r6 := Put (CHAR (argument));
-            IF (r6 >= 0) AND (CARDINAL (argument) = 10) THEN
+            IF (r6 >= 0) AND (CHAR (argument) = 12C) THEN
                 r6 := Flush ()
             END
     |   IOBlockWrite :
