@@ -603,7 +603,7 @@ VAR
         END;
         IF information # NIL THEN
             known := information;
-            catalogue := known^ (*16 of 1*)
+            catalogue := known^
         ELSE
             result := GetFileInformation (catalogue, stamp, fullName);
             IF result < 0 THEN
