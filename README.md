@@ -1,20 +1,19 @@
 # Panos 1.40 in Modula-2
 
-*Work in progress.* A reconstruction of the source of Acorn's Panos 1.40. Acorn's own Modula-2 compiler, running inside Panos, turns it back into Acorn's code.
+A reconstruction of the source of Acorn's Panos 1.40, the operating system of the 32016 second processor. Acorn's own Modula-2 compiler, assembler and linker, running inside Panos, turn it back into Panos.
+
+**The Panos that it makes works.** It starts in Beebium in place of Acorn's, answers commands in the same way, and runs Acorn's compiler and assembler.
 
 It is a replica. **Nothing is repaired**: Acorn's faults are kept, and are marked `FAULT:` at the place where they are.
 
 ## How far it is
 
-[STATUS.md](STATUS.md) lists the modules. `python tools/compare.py` says it for each procedure. One is "the same" when all its bytes are, and everything that it calls or uses is the same too.
+All 56 modules are written: 47 in Modula-2 and 9 in assembler. [STATUS.md](STATUS.md) lists them. In the linked program, all the tables, links and data are the same as in Acorn's. What differs is the code of ten modules, in about 50 procedures.
 
-Not done yet:
-
-- **The assembler modules** have only definitions here, so Panos can't be linked yet.
-- **Many local variables have no real name yet**, and are called after their register or place, such as `r7` or `v12`. Most of these are in the larger modules.
 - **Where a procedure isn't the same**, it is nearly always the size of a branch, or which of the scratch registers R0 to R3 is used. In `File`, from `GetDirEntry` to the end, Acorn's compiler no longer remembered what was in those, and ours does. The compiler is a likely reason (see below).
+- **Many local variables have no real name yet**, and are called after their register or place, such as `r7` or `v12`. Most of these are in the larger modules.
 
-This is work in progress, and any of it may change.
+`python tools/compare.py` compares each procedure in Modula-2. One is "the same" when all its bytes are, and everything that it calls or uses is the same too. `tools/compare_asm.py` does it for the assembler modules, and `tools/link.py` for the whole program.
 
 ## What is known
 
@@ -23,13 +22,15 @@ This is work in progress, and any of it may change.
 - **Some of Acorn's own source of 1.4 has survived.** `Strings`, `SystemTypes`, `CharCodes`, `Slist` and `Sort` are from the compiler's library, on disc 7 of the Modula-2 set. `Debug` is from the library of the Editor. They needed few changes, or none.
 - **The definition modules** of the public procedures are from Acorn's Panos interface library of 1985, disc 6. What 1.4 added is at the end of each.
 - **Panos 0.12** (1984) is the ancestor of the rest. Its names are used where a procedure is still the same one.
-- **Seven modules were never Modula-2** but assembler (module 5, which is one procedure, may be another: the compiler gives other code for it): 15 `ModuleTable`, 17 `Fields`, 18 `Sets`, 29 `TrapHandler`, 30 `Blocks`, 52 and 56 (`SYSTEM`). Module 1 is made by the linker. They have a definition here, with Acorn's addresses, but no source yet.
+- **Eight modules were always assembler**: 5 `TKRegisters`, 15 `ModuleTable`, 17 `Fields`, 18 `Sets`, 29 `TrapHandler`, 30 `Blocks`, 52 `LinkTable` and 56 `SYSTEM`. The assembler is that of 1986, "32016 ZASM 2.12". Module 1, `MOD2_INIT`, was made by Acorn's Modula-2 linker. Here it is source, as it was in 0.12.
+- **How a program's call gets to Panos** is explained in `asm/LinkTable.asm`, and what happens then in `asm/TrapHandler.asm`.
 
 ## The folders
 
 | Folder | Has |
 |---|---|
 | `def/`, `mod/` | The definition and implementation modules |
+| `asm/` | The assembler modules |
 | `tools/` | Python programs that compile, compare, and draft source from Acorn's code |
 
 The comment above each procedure ends with its address in Acorn's program, such as `Acorn: 10684`. A bug report can give that, the module, the procedure and the line.
@@ -37,8 +38,10 @@ The comment above each procedure ends with its address in Acorn's program, such 
 ## Compiling and comparing
 
 ```sh
-python tools/m2.py Convert            # compiles it. With no name, compiles everything
+python tools/m2.py Convert            # compiles or assembles it. With no name, does it with everything
 python tools/compare.py -v Convert    # shows what differs
+python tools/compare_asm.py           # the same for the assembler modules
+python tools/link.py                  # links Panos, and compares that
 ```
 
 These need things that aren't here, and variables that say where they are:
@@ -57,7 +60,9 @@ To build it all inside Panos, put it on a copy of the hard disc:
 cp panos.dat disc.dat && python tools/make_disc.py disc.dat
 ```
 
-Then type `.obey adfs::0.$.P14.Build` at Panos's prompt. `Build-cmd` is that command file.
+Then type `.obey adfs::0.$.P14.Build` at Panos's prompt. `Build-cmd` is that command file: it compiles and assembles everything, and links it. `PanData-lnk` is the linker's list of files.
+
+The result is `$.P14._rif.PanData`. To start from it, put it in the place of `$.PanosLib.PanosData` **on a copy** of the disc.
 
 The compiler fails with "Assertion failed" on `File` and `GlobalString` if it has compiled some others before, in our Panos. So those come first.
 
@@ -68,6 +73,7 @@ The compiler fails with "Assertion failed" on `File` and `GlobalString` if it ha
   - *Labels*: room for 2000 and not 1000. Without this, `HostFiles` stops with "Label table overflow".
   - *Links*: if a procedure passes on a `VAR` parameter of the procedure outside it to one beside it, the old one leaves out the static link. The new one gives the instruction that Panos 1.4 has.
   - *Registers*: an index could be worked out in the register that has the address of its array. `DecodeArg.AddValue` is right only with this, and is then the same as Acorn's.
+- **The linker has one change** too, made by `tools/newer_linker.py`. Acorn's linker doesn't accept an empty table that can only be read, unless its object file says that it has been filled. In Panos 1.4 there is one, at the start of all the tables, and the assembler can't write that. `asm/MOD2_DATA.asm` says more.
 - So where our code still differs from Acorn's only in the size of a branch, or in a scratch register, the later compiler may be the reason.
 
 A directory on an ADFS disc has room for 47 files. So the library modules are in a directory of their own, which the compiler finds through `m2$Path`.

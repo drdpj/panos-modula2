@@ -172,7 +172,11 @@ def assemble_module(name, ready):
     with tempfile.TemporaryDirectory() as temporary:
         image = pathlib.Path(temporary) / 'disc.dat'
         shutil.copy(ready, image)
-        put(image, {p.stem: p.read_text('latin1') for p in (HERE / 'asm').glob('*.asm')}, f'{FOLDER}._asm')
+        put(
+            image,
+            {p.stem: p.read_text('latin1') for p in (HERE / 'asm').glob('*.asm')},
+            f'{FOLDER}._asm',
+        )
         said = panos(image, [f'{ASSEMBLER} {name[:SHORT]}'])[0]
         (OUT / f'{name}.aof').unlink(missing_ok=True)
         if 'passes required' not in said or '**' in said:
@@ -190,7 +194,9 @@ def make(name, ready):
 
 
 def main(names):
-    names = names or [p.stem for p in sorted([*(HERE / 'mod').glob('*.mod'), *(HERE / 'asm').glob('*.asm')])]
+    names = names or [
+        p.stem for p in sorted([*(HERE / 'mod').glob('*.mod'), *(HERE / 'asm').glob('*.asm')])
+    ]
     ready = with_definitions()
     bad = 0
     with concurrent.futures.ThreadPoolExecutor(MACHINES) as pool:

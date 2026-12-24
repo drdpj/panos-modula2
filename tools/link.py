@@ -17,6 +17,7 @@ from rif import Rif
 
 OLD_LINKER = '$.PanosLib._rif.Link'
 LINKER = f'adfs::0.{FOLDER}.Link'  # with newer_linker.py's change
+COMMAND = f'{LINKER} -via PanData -image PanData -map PanData'
 IMAGE = OUT.parent / 'PanData'
 MAP = OUT.parent / 'PanData.map'
 
@@ -60,7 +61,7 @@ def link(ready):
                     objects.append(folder / name[:SHORT])
                     shutil.copy(OUT / f'{name}.aof', objects[-1])
             disc('put', image, *objects, place + '._aof', '--replace')
-        said = m2.panos(image, [f'{LINKER} -via PanData -image PanData -map PanData'])[0]
+        said = m2.panos(image, [COMMAND])[0]
         if 'rror' in said:
             raise SystemExit(said)
         print(said.strip())
@@ -91,7 +92,10 @@ def compare():
 def size_of_code(r, number):
     start = r.mods[number - 1]['code']
     limit = r.pure if start < r.pure else r.linktab
-    return min([m['code'] for m in r.mods if m['code'] > start and m['code'] <= limit] + [limit]) - start
+    return (
+        min([m['code'] for m in r.mods if m['code'] > start and m['code'] <= limit] + [limit])
+        - start
+    )
 
 
 if __name__ == '__main__':

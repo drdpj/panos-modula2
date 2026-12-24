@@ -8,12 +8,13 @@ Panos is the work of Acorn Computers Ltd, whoever holds the rights now. What fol
 
 | What | Where |
 |---|---|
-| Panos itself. The modules were worked out from the program of Acorn's Panos 1.40, so their design, their names and their messages are Acorn's | `mod/`, `def/` |
+| Panos itself. The modules were worked out from the program of Acorn's Panos 1.40, so their design, their names and their messages are Acorn's | `mod/`, `def/`, `asm/` |
 | Acorn's own source, nearly as it was: `CharCodes`, `Slist`, `Sort`, `Strings` and `SystemTypes` from the library of the Modula-2 compiler, and `Debug` from that of the Editor | `mod/`, `def/` |
 | The definitions of the public procedures, from Acorn's Panos interface library of 1985 | `def/` |
-| Parts of Panos 0.12, of 1984, where 1.40 still has the same procedure | `mod/` |
+| Parts of Panos 0.12, of 1984, where 1.40 still has the same procedure or table | `mod/`, `asm/` |
+| `SYSTEM`, nearly as it is in the library of the Modula-2 compiler | `asm/` |
 
-Acorn's compiler isn't here, and nor is the program of Panos. `tools/newer_compiler.py` changes a copy of the compiler that you have. It has only the addresses and the new instructions.
+Acorn's compiler isn't here, and nor is the program of Panos. `tools/newer_compiler.py` and `tools/newer_linker.py` change copies of the compiler and the linker that you have. They have only the addresses and the new instructions.
 
 ## Thanks
 

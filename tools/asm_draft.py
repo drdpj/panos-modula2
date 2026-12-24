@@ -119,7 +119,9 @@ class Draft:
         if mem[at] == 0xCE:
             self.text_at(target)
             self.names.setdefault(target, f'T_{target:05X}')
-        elif target - 1 not in self.texts and 32 <= mem[target] < 127 and 32 <= mem[target + 1] < 127:
+        elif (
+            target - 1 not in self.texts and 32 <= mem[target] < 127 and 32 <= mem[target + 1] < 127
+        ):
             self.texts[target] = mem.index(0, target) + 1 - target
             self.zero_ended.add(target)
             self.names.setdefault(target, f'T_{target:05X}')
@@ -190,9 +192,13 @@ class Draft:
         if not rest:
             return what, ''
         parts = re.split(r',\s*(?![^\[]*\])', rest)
-        plain = 2 if what.startswith(('EXTS', 'INSS')) else 1 if what.startswith(('EXT', 'INS')) else 0
+        plain = (
+            2 if what.startswith(('EXTS', 'INSS')) else 1 if what.startswith(('EXT', 'INS')) else 0
+        )
         out = [self.operand(p, target) for p in parts]
-        return what, ', '.join(o.lstrip('=') if i >= len(out) - plain else o for i, o in enumerate(out))
+        return what, ', '.join(
+            o.lstrip('=') if i >= len(out) - plain else o for i, o in enumerate(out)
+        )
 
     def lines(self):
         at = self.start

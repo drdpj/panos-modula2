@@ -109,7 +109,9 @@ def differences(it, everything):
         for o, what in addresses.items():
             ours, theirs = everything.word(it, what), image().u32(base + o)
             if ours != theirs:
-                out.append(f'{base + o:05X} (area {area}+{o}): {theirs:X}, ours {ours:X} for {what}')
+                out.append(
+                    f'{base + o:05X} (area {area}+{o}): {theirs:X}, ours {ours:X} for {what}'
+                )
         skip = {o + i for o in addresses for i in range(4)}
         wrong = [o for o, b in enumerate(content) if o not in skip and mem[base + o] != b]
         if wrong:
@@ -144,7 +146,9 @@ def main(names):
             bad += 1
             continue
         found = differences(everything.assembled[name], everything)
-        print(f'{name}: ' + ('identical' if not found else 'different\n  ' + '\n  '.join(found[:30])))
+        print(
+            f'{name}: ' + ('identical' if not found else 'different\n  ' + '\n  '.join(found[:30]))
+        )
         bad += bool(found)
     return bad
 
