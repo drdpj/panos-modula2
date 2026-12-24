@@ -13,11 +13,13 @@ Panos is the work of Acorn Computers Ltd, whoever holds the rights now. What fol
 | The definitions of the public procedures, from Acorn's Panos interface library of 1985 | `def/` |
 | Parts of Panos 0.12, of 1984, where 1.40 still has the same procedure or table | `mod/`, `asm/` |
 | `SYSTEM`, nearly as it is in the library of the Modula-2 compiler | `asm/` |
-| Acorn's Modula-2 compiler of October 1985, with four small changes of ours | `compiler/m2c` |
+| Acorn's Modula-2 compiler of October 1985, with four small changes of ours | `acorn/m2c` |
+| Acorn's linker for the 32016, of July 1986, with one small change of ours | `acorn/Link` |
+| Acorn's assembler for the 32016, of March 1986, as it was | `acorn/Asm32` |
 
-The original compiler is on [Graham Toal's site](https://gtoal.com/acorn/panos/Modula2/). `tools/newer_compiler.py` makes the changed one from it, and says what the changes are.
+The original compiler is on [Graham Toal's site](https://gtoal.com/acorn/panos/Modula2/). The assembler and the linker are from a hard disc of Panos 1.40. `tools/newer_compiler.py` and `tools/newer_linker.py` made the changed ones, and say what the changes are.
 
-The program of Panos isn't here, and nor are Acorn's assembler and linker. `tools/newer_linker.py` changes a copy of the linker that you have. It has only the address and the new instructions.
+The program of Panos 1.40 itself isn't here.
 
 ## Thanks
 

@@ -68,8 +68,8 @@ $ adfs::0.$.P14.m2c Storage -switches "$D-,$R-,$T-"
 $ adfs::0.$.P14.m2c Strings -switches "$D-,$R-,$T-"
 $ adfs::0.$.P14.m2c SystemTypes -switches "$D-,$R-,$T-"
 $ adfs::0.$.P14.m2c TKCalls -switches "$D-,$R-,$T-"
-$ adfs::0.$.PanosLib.Asm32 Fields
-$ adfs::0.$.PanosLib.Asm32 Sets
+$ adfs::0.$.P14.Asm32 Fields
+$ adfs::0.$.P14.Asm32 Sets
 $ .swd adfs::0.$.P14
 $ set var m2$Path "|adfs::0.$.P14Lib"
 $ adfs::0.$.P14.m2c BBC -switches "$D-,$R-,$T-"
@@ -110,12 +110,12 @@ $ adfs::0.$.P14.m2c XDecodeArg -switches "$D-,$R-,$T-"
 $ adfs::0.$.P14.m2c XFile -switches "$D-,$R-,$T-"
 $ adfs::0.$.P14.m2c XIO -switches "$D-,$R-,$T-"
 $ adfs::0.$.P14.m2c XStore -switches "$D-,$R-,$T-"
-$ adfs::0.$.PanosLib.Asm32 Blocks
-$ adfs::0.$.PanosLib.Asm32 LinkTable
-$ adfs::0.$.PanosLib.Asm32 MOD2_DATA
-$ adfs::0.$.PanosLib.Asm32 MOD2_INIT
-$ adfs::0.$.PanosLib.Asm32 ModuleTabl
-$ adfs::0.$.PanosLib.Asm32 SYSTEM
-$ adfs::0.$.PanosLib.Asm32 TKRegister
-$ adfs::0.$.PanosLib.Asm32 TrapHandle
+$ adfs::0.$.P14.Asm32 Blocks
+$ adfs::0.$.P14.Asm32 LinkTable
+$ adfs::0.$.P14.Asm32 MOD2_DATA
+$ adfs::0.$.P14.Asm32 MOD2_INIT
+$ adfs::0.$.P14.Asm32 ModuleTabl
+$ adfs::0.$.P14.Asm32 SYSTEM
+$ adfs::0.$.P14.Asm32 TKRegister
+$ adfs::0.$.P14.Asm32 TrapHandle
 $ adfs::0.$.P14.Link -via PanData -image PanData -map PanData

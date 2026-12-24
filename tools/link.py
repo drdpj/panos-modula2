@@ -9,36 +9,14 @@ import tempfile
 
 import acorn
 import m2
-from compare import sources
-from compare_asm import Assembled
-from newer_linker import newer
-from m2 import FOLDER, HERE, IN_LIBRARY, LIBRARY, OUT, SHORT, disc, put
+from m2 import FOLDER, HERE, LIBRARY, OUT, SHORT, disc, put
+from order import folder_of, in_link_order, link_list
 from rif import Rif
 
-OLD_LINKER = '$.PanosLib._rif.Link'
 LINKER = f'adfs::0.{FOLDER}.Link'  # with newer_linker.py's change
 COMMAND = f'{LINKER} -via PanData -image PanData -map PanData'
 IMAGE = OUT.parent / 'PanData'
 MAP = OUT.parent / 'PanData.map'
-
-
-def in_link_order():
-    """The modules by number, which is the order in which Acorn linked them. What has only data comes first:
-    it has no number."""
-    numbers = {s.number: s.name for s in sources().values()}
-    for path in (HERE / 'asm').glob('*.asm'):
-        numbers[Assembled(path.stem).number] = path.stem
-    return [numbers[n] for n in sorted(numbers)]
-
-
-def folder_of(name):
-    return LIBRARY if name in IN_LIBRARY else FOLDER
-
-
-def link_list(names):
-    """The linker's list of files. Each line but the last ends with a comma."""
-    files = [f'adfs::0.{folder_of(n)}.{n[:SHORT]}-aof' for n in names]
-    return '-object ' + ',\n'.join(files) + '\n'
 
 
 def link(ready):
@@ -50,10 +28,7 @@ def link(ready):
         for part in ('._lnk', '._map', '._rif'):
             disc('mkdir', image, FOLDER + part)
         put(image, {'PanData': link_list(names)}, FOLDER + '._lnk')
-        disc('get', image, OLD_LINKER, temporary)
-        linker = folder / 'Link'
-        linker.write_bytes(newer(linker.read_bytes()))
-        disc('put', image, linker, FOLDER + '._rif', '--replace')
+        disc('put', image, HERE / 'acorn' / 'Link', FOLDER + '._rif', '--replace')
         for place in (LIBRARY, FOLDER):
             objects = []
             for name in names:

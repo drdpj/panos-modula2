@@ -1,21 +1,16 @@
 """make_disc.py DISC: put the source on a hard disc of Panos, with what is needed to build it.
 
-The changed compiler (compiler/m2c) and linker go beside the source. Acorn's own aren't touched.
+The compiler, assembler and linker in acorn/ go beside the source. Those that the disc has aren't touched.
 
 In Panos, `.obey adfs::0.$.P14.Build` compiles and assembles everything, and links it to
 $.P14._rif.PanData. That is Panos: on a disc to start from, it is $.PanosLib.PanosData. DISC is changed."""
 
-import pathlib
 import re
 import subprocess
 import sys
-import tempfile
 
-import link
 import m2
-from newer_linker import newer
 from m2 import (
-    ASSEMBLER,
     FOLDER,
     HERE,
     IN_LIBRARY,
@@ -26,8 +21,11 @@ from m2 import (
     in_order,
     put,
 )
+from order import in_link_order, link_list
 
-COMPILER = f'adfs::0.{FOLDER}.m2c'
+TOOLS = ('m2c', 'Asm32', 'Link')
+COMPILER, ASSEMBLER, LINKER = (f'adfs::0.{FOLDER}.{tool}' for tool in TOOLS)
+LINK = f'{LINKER} -via PanData -image PanData -map PanData'
 PARTS = (
     '',
     '._def',
@@ -47,16 +45,6 @@ def begin(folder):
     """Commands that go to a directory, and let the compiler look in the other one."""
     other = FOLDER if folder == LIBRARY else LIBRARY
     return [f'.swd adfs::0.{folder}', f'set var m2$Path "|adfs::0.{other}"']
-
-
-def put_tools(image):
-    """The compiler and the linker with their changes go beside the source."""
-    disc('put', image, HERE / 'compiler' / 'm2c', FOLDER + '._rif', '--replace')
-    with tempfile.TemporaryDirectory() as temporary:
-        disc('get', image, link.OLD_LINKER, temporary)
-        path = pathlib.Path(temporary) / 'Link'
-        path.write_bytes(newer(path.read_bytes()))
-        disc('put', image, path, FOLDER + '._rif', '--replace')
 
 
 def main(image):
@@ -80,12 +68,12 @@ def main(image):
             marked = re.search(r'Compiled with: "(.*?)"', text)
             second.append(f'{COMPILER} {n} -switches "{marked[1] if marked else SWITCHES}"')
         second += [f'{ASSEMBLER} {n[:SHORT]}' for n in sorted(here(assembled))]
-    put_tools(image)
-    put(image, {'PanData': link.link_list(link.in_link_order())}, FOLDER + '._lnk')
-    second.append(link.COMMAND)
+    disc('put', image, *(HERE / 'acorn' / tool for tool in TOOLS), FOLDER + '._rif', '--replace')
+    put(image, {'PanData': link_list(in_link_order())}, FOLDER + '._lnk')
+    second.append(LINK)
     text = ''.join(f'$ {line}\n' for line in first + second)
     (HERE / 'Build-cmd').write_text(text, 'latin1', newline='\n')
-    (HERE / 'PanData-lnk').write_text(link.link_list(link.in_link_order()), 'latin1', newline='\n')
+    (HERE / 'PanData-lnk').write_text(link_list(in_link_order()), 'latin1', newline='\n')
     put(image, {'Build': text}, FOLDER + '._cmd')
 
 
