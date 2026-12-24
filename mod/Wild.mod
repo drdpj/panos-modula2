@@ -38,35 +38,35 @@ END WildErrorAbout;
 PROCEDURE Compare (wild, name : ARRAY OF CHAR; VAR match : MatchRecord) : INTEGER;
 VAR
     length : CARDINAL;
-    v8 : CARDINAL;
-    v12 : CARDINAL;
+    nameLength : CARDINAL;
+    stars : CARDINAL;
     i : CARDINAL;
     j : CARDINAL;
     ch : CHAR;
-    r4 : BOOLEAN;
+    stuck : BOOLEAN;
 BEGIN
     length := LengthC (wild);
-    v8 := LengthC (name);
-    v12 := 0;
+    nameLength := LengthC (name);
+    stars := 0;
     j := 0;
     LOOP
         IF j = length THEN
             EXIT
         END;
         IF wild [j] = "*" THEN
-            INC (v12)
+            INC (stars)
         END;
         INC (j)
     END;
-    IF v12 > 10 THEN
+    IF stars > 10 THEN
         RETURN WildErrorAbout (TooManyStarFields, wild)
     END;
     j := 0;
     i := 0;
     match.Stars := 0;
-    WHILE i # v8 DO
-        r4 := j = length;
-        IF NOT r4 THEN
+    WHILE i # nameLength DO
+        stuck := j = length;
+        IF NOT stuck THEN
             ch := wild [j];
             IF ch = "*" THEN
                 INC (match.Stars);
@@ -78,13 +78,13 @@ BEGIN
                 INC (j);
                 INC (i)
             ELSE
-                r4 := TRUE
+                stuck := TRUE
             END
         END;
-        WHILE r4 AND (match.Stars # 0) DO
+        WHILE stuck AND (match.Stars # 0) DO
             i := match.InName [match.Stars] + match.Length [match.Stars];
-            IF i # v8 THEN
-                r4 := FALSE;
+            IF i # nameLength THEN
+                stuck := FALSE;
                 INC (match.Length [match.Stars]);
                 j := match.InPattern [match.Stars] + 1;
                 INC (i)
@@ -92,7 +92,7 @@ BEGIN
                 DEC (match.Stars)
             END
         END;
-        IF r4 THEN
+        IF stuck THEN
             match.Matched := FALSE;
             RETURN 0
         END
@@ -101,16 +101,16 @@ BEGIN
     RETURN 0
 END Compare;
 
-(* Sets *matched to whether a name matches a pattern. Acorn: 1669F *)
+(* Sets match to whether a name matches a pattern. Acorn: 1669F *)
 PROCEDURE Match (VAR match : BOOLEAN;
                      wild  : ARRAY OF CHAR;
                      name  : ARRAY OF CHAR): INTEGER;
 VAR
-    big140 : MatchRecord;
+    record : MatchRecord;
     result : INTEGER;
 BEGIN
-    result := Compare (wild, name, big140);
-    match := big140.Matched;
+    result := Compare (wild, name, record);
+    match := record.Matched;
     RETURN result
 END Match;
 
@@ -118,14 +118,14 @@ END Match;
 PROCEDURE XMatch (wild : ARRAY OF CHAR;
                   name : ARRAY OF CHAR): BOOLEAN;
 VAR
-    v4 : BOOLEAN;
+    matched : BOOLEAN;
     result : INTEGER;
 BEGIN
-    result := Match (v4, wild, name);
+    result := Match (matched, wild, name);
     IF result < 0 THEN
         SystemSignal (result, 4)
     END;
-    RETURN v4
+    RETURN matched
 END XMatch;
 
 (* Makes a new name from one that matches the old pattern: what each '*' and '?' stood for is put
@@ -137,51 +137,51 @@ PROCEDURE Replace (VAR Result : ARRAY OF CHAR; VAR ResultLength : CARDINAL; Old 
                    Name : ARRAY OF CHAR; New : ARRAY OF CHAR) : INTEGER;
 VAR
     length : CARDINAL;
-    v8 : CARDINAL;
+    newLength : CARDINAL;
     i : CARDINAL;
     j : CARDINAL;
     k : CARDINAL;
-    v24 : CARDINAL;
-    v28 : CARDINAL;
-    v32 : CARDINAL;
-    v36 : CARDINAL;
-    r5 : CARDINAL;
-    r4 : CARDINAL;
+    oldMarks : CARDINAL;
+    oldStars : CARDINAL;
+    newMarks : CARDINAL;
+    newStars : CARDINAL;
+    from : CARDINAL;
+    to : CARDINAL;
     unused : CARDINAL;
-    v52 : CARDINAL;
-    v56 : CARDINAL;
+    inName : CARDINAL;
+    inResult : CARDINAL;
     match : MatchRecord;
     result : INTEGER;
     unused2 : CARDINAL;
     unused3 : CARDINAL;
-    v76 : CARDINAL;
-    v80 : BOOLEAN;
+    start : CARDINAL;
+    found : BOOLEAN;
 BEGIN
     length := LengthC (Old);
-    v8 := LengthC (New);
-    v24 := 0;
-    v28 := 0;
-    v32 := 0;
-    v36 := 0;
+    newLength := LengthC (New);
+    oldMarks := 0;
+    oldStars := 0;
+    newMarks := 0;
+    newStars := 0;
     IF length # 0 THEN
         FOR i := 0 TO length - 1 DO
             IF Old [i] = "?" THEN
-                INC (v24)
+                INC (oldMarks)
             ELSIF Old [i] = "*" THEN
-                INC (v28)
+                INC (oldStars)
             END
         END
     END;
-    IF v8 # 0 THEN
-        FOR r5 := 0 TO v8 - 1 DO
-            IF New [r5] = "?" THEN
-                INC (v32)
-            ELSIF New [r5] = "*" THEN
-                INC (v36)
+    IF newLength # 0 THEN
+        FOR from := 0 TO newLength - 1 DO
+            IF New [from] = "?" THEN
+                INC (newMarks)
+            ELSIF New [from] = "*" THEN
+                INC (newStars)
             END
         END
     END;
-    IF (v24 # v32) OR (v28 # v36) THEN
+    IF (oldMarks # newMarks) OR (oldStars # newStars) THEN
         RETURN WildErrorAbout (InconsistentStarFields, New)
     END;
     result := Compare (Old, Name, match);
@@ -191,7 +191,7 @@ BEGIN
     IF match.Matched # TRUE THEN
         RETURN WildErrorAbout (NoMatch, Name)
     END;
-    ResultLength := v8 - match.Stars;
+    ResultLength := newLength - match.Stars;
     FOR j := 1 TO match.Stars DO
         INC (ResultLength, match.Length [j])
     END;
@@ -199,41 +199,41 @@ BEGIN
         RETURN NoRoomForResult (WildFacility)
     END;
     j := 0;
-    r5 := 0;
-    r4 := 0;
-    WHILE r5 < v8 DO
-        IF New [r5] = "*" THEN
+    from := 0;
+    to := 0;
+    WHILE from < newLength DO
+        IF New [from] = "*" THEN
             INC (j);
-            v76 := match.InName [j];
+            start := match.InName [j];
             IF match.Length [j] # 0 THEN
-                FOR k := v76 TO v76 + match.Length [j] - 1 DO
-                    Result [r4] := Name [k];
-                    INC (r4)
+                FOR k := start TO start + match.Length [j] - 1 DO
+                    Result [to] := Name [k];
+                    INC (to)
                 END
             END;
-            INC (r5)
+            INC (from)
         ELSE
-            Result [r4] := New [r5];
-            INC (r5);
-            INC (r4)
+            Result [to] := New [from];
+            INC (from);
+            INC (to)
         END
     END;
-    Result [r4] := 0C;
+    Result [to] := 0C;
     j := 0;
-    v52 := 0;
-    v56 := 0;
+    inName := 0;
+    inResult := 0;
     i := 0;
     WHILE i < length DO
         IF Old [i] = "*" THEN
-            v52 := match.InName [j] + match.Length [j];
+            inName := match.InName [j] + match.Length [j];
             INC (j)
         ELSIF Old [i] = "?" THEN
-            v80 := FindC (Result, "?", v56);
-            Result [v56] := Name [v52];
-            INC (v56);
-            INC (v52)
+            found := FindC (Result, "?", inResult);
+            Result [inResult] := Name [inName];
+            INC (inResult);
+            INC (inName)
         ELSE
-            INC (v52)
+            INC (inName)
         END;
         INC (i)
     END;
@@ -244,14 +244,14 @@ END Replace;
 PROCEDURE XReplace (VAR Result : ARRAY OF CHAR; Old : ARRAY OF CHAR; Name : ARRAY OF CHAR;
                     New : ARRAY OF CHAR) : CARDINAL;
 VAR
-    v4 : CARDINAL;
+    length : CARDINAL;
     result : INTEGER;
 BEGIN
-    result := Replace (Result, v4, Old, Name, New);
+    result := Replace (Result, length, Old, Name, New);
     IF result < 0 THEN
         SystemSignal (result, 8)
     END;
-    RETURN v4
+    RETURN length
 END XReplace;
 
 BEGIN
