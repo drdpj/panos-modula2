@@ -74,32 +74,32 @@ END NotOpen;
 (* Was the stream opened by the program that is running? Acorn: 0DC38 *)
 PROCEDURE IsInEnvironment (stream : StreamBlockPtr) : BOOLEAN;
 VAR
-    r7 : StreamBlockPtr;
-    r6 : CARDINAL;
+    other : StreamBlockPtr;
+    number : CARDINAL;
 BEGIN
-    r6 := 0;
+    number := 0;
     REPEAT
-        r7 := StreamByNumber (r6);
-        INC (r6)
-    UNTIL (r7 = NIL) OR (r7 = stream);
-    RETURN r7 = stream
+        other := StreamByNumber (number);
+        INC (number)
+    UNTIL (other = NIL) OR (other = stream);
+    RETURN other = stream
 END IsInEnvironment;
 
 (* Makes eight streams that aren't open. Returns NIL if there is no room. Acorn: 0DC5F *)
 PROCEDURE NewSection () : SectionPtr;
 VAR
-    r5 : INTEGER;
+    i : INTEGER;
     result : INTEGER;
-    v12 : SectionPtr;
+    section : SectionPtr;
 BEGIN
-    result := SystemAllocateHere (v12, 548);
+    result := SystemAllocateHere (section, 548);
     IF result < 0 THEN
         RETURN NIL
     ELSE
-        WITH v12^ DO
+        WITH section^ DO
             Next := NIL;
-            FOR r5 := 0 TO 7 DO
-                WITH Streams [r5] DO
+            FOR i := 0 TO 7 DO
+                WITH Streams [i] DO
                     Validity := 6D6A7321H;
                     Status := StreamStatus{Free};
                     Proc := NotOpen;
@@ -108,7 +108,7 @@ BEGIN
                 END
             END
         END;
-        RETURN v12
+        RETURN section
     END
 END NewSection;
 
@@ -117,20 +117,20 @@ PROCEDURE PushEnvironment () : INTEGER;
 VAR
     stream : StreamBlockPtr;
     unused : CARDINAL;
-    v12 : EnvironmentPtr;
+    new : EnvironmentPtr;
     unused3 : CARDINAL;
 BEGIN
-    ALLOCATE (v12, 24);
-    IF v12 = NIL THEN
+    ALLOCATE (new, 24);
+    IF new = NIL THEN
         RETURN IOError (NoWorkspace)
     END;
-    v12^.Sections := NewSection ();
-    IF v12^.Sections = NIL THEN
-        DEALLOCATE (v12, 24);
+    new^.Sections := NewSection ();
+    IF new^.Sections = NIL THEN
+        DEALLOCATE (new, 24);
         RETURN IOError (NoWorkspace)
     END;
-    v12^.Outer := Current;
-    Current := v12;
+    new^.Outer := Current;
+    Current := new;
     WITH Current^ DO
         Input := SelectedInput;
         Output := SelectedOutput;
@@ -158,9 +158,9 @@ END PushEnvironment;
 (* A program has ended. Its streams are closed, and its devices are removed. Acorn: 0DD39 *)
 PROCEDURE PopEnvironment;
 VAR
-    v4 : EnvironmentPtr;
+    old : EnvironmentPtr;
     device : DevicePtr;
-    before : DevicePtr;
+    next : DevicePtr;
     result : INTEGER;
     unused : CARDINAL;
     unused3 : CARDINAL;
@@ -172,15 +172,15 @@ BEGIN
     ReleaseAllStreams;
     device := Devices;
     WHILE device # NIL DO
-        before := device^.Next;
+        next := device^.Next;
         IF device^.Environment = Current THEN
             result := RemoveTheDevice (device^.Name, FALSE)
         END;
-        device := before
+        device := next
     END;
-    v4 := Current;
+    old := Current;
     Current := Current^.Outer;
-    WITH v4^ DO
+    WITH old^ DO
         SelectedInput := Input;
         SelectedOutput := Output;
         SelectedControl := Control;
@@ -201,21 +201,21 @@ END RemoveAllDevices;
 (* Returns one of the streams of the program that is running, or NIL. Acorn: 0DDAF *)
 PROCEDURE StreamByNumber (number : CARDINAL) : StreamBlockPtr;
 VAR
-    r7 : SectionPtr;
-    r6 : CARDINAL;
-    r5 : CARDINAL;
+    section : SectionPtr;
+    sections : CARDINAL;
+    index : CARDINAL;
 BEGIN
-    r6 := number DIV 8;
-    r5 := number MOD 8;
-    r7 := Current^.Sections;
-    WHILE (r6 # 0) AND (r7 # NIL) DO
-        r7 := r7^.Next;
-        DEC (r6)
+    sections := number DIV 8;
+    index := number MOD 8;
+    section := Current^.Sections;
+    WHILE (sections # 0) AND (section # NIL) DO
+        section := section^.Next;
+        DEC (sections)
     END;
-    IF r7 = NIL THEN
+    IF section = NIL THEN
         RETURN NIL
     END;
-    RETURN ADR (r7^.Streams [r5])
+    RETURN ADR (section^.Streams [index])
 END StreamByNumber;
 
 (* Finds a stream that isn't in use.
@@ -227,16 +227,16 @@ PROCEDURE NewStream () : StreamBlockPtr;
 VAR
     i : CARDINAL;
     stream : StreamBlockPtr;
-    v12 : SectionPtr;
-    r4 : BOOLEAN;
+    section : SectionPtr;
+    found : BOOLEAN;
 BEGIN
     stream := Null;
-    v12 := Current^.Sections;
-    r4 := FALSE;
-    WHILE (v12 # NIL) AND NOT r4 DO
-        WITH v12^ DO
+    section := Current^.Sections;
+    found := FALSE;
+    WHILE (section # NIL) AND NOT found DO
+        WITH section^ DO
             i := 0;
-            WHILE (i < 8) AND NOT r4 DO
+            WHILE (i < 8) AND NOT found DO
                 IF Free IN Streams [i].Status THEN
                     stream := ADR (Streams [i]);
                     WITH stream^ DO
@@ -245,15 +245,15 @@ BEGIN
                         Proc := NotOpen;
                         Param := WORD (0)
                     END;
-                    r4 := TRUE
+                    found := TRUE
                 END;
                 INC (i)
             END
         END;
-        IF (v12^.Next = NIL) AND NOT r4 THEN
-            v12^.Next := NewSection ()
+        IF (section^.Next = NIL) AND NOT found THEN
+            section^.Next := NewSection ()
         END;
-        v12 := v12^.Next
+        section := section^.Next
     END;
     RETURN stream
 END NewStream;
@@ -284,17 +284,17 @@ END ReleaseStream;
 PROCEDURE ReleaseAllStreams;
 VAR
     stream : StreamBlockPtr;
-    r6 : CARDINAL;
+    number : CARDINAL;
 BEGIN
-    r6 := 0;
+    number := 0;
     LOOP
-        stream := StreamByNumber (r6);
+        stream := StreamByNumber (number);
         IF stream = NIL THEN
             EXIT
         END;
         IF ReleaseStream (stream) < 0 THEN
         END;
-        INC (r6)
+        INC (number)
     END
 END ReleaseAllStreams;
 
@@ -358,16 +358,16 @@ VAR
     device : DevicePtr;
     before : DevicePtr;
     stream : StreamBlockPtr;
-    r6 : CARDINAL;
+    number : CARDINAL;
     result : INTEGER;
-    v24 : INTEGER;
+    ignored : INTEGER;
 BEGIN
     IF FindDevice (name, before, device) AND (device^.Environment = Current) THEN
         IF closeStreams THEN
-            r6 := 0;
+            number := 0;
             REPEAT
-                stream := StreamByNumber (r6);
-                INC (r6);
+                stream := StreamByNumber (number);
+                INC (number);
                 IF stream^.DeviceID = device THEN
                     result := CloseStream (CARDINAL (stream));
                     stream^.Proc := DeviceGone
@@ -379,7 +379,7 @@ BEGIN
         ELSE
             before^.Next := device^.Next
         END;
-        v24 := device^.Driver (DevRemove, name, "", NIL);
+        ignored := device^.Driver (DevRemove, name, "", NIL);
         DEALLOCATE (device, 28);
         RETURN 0
     ELSE
@@ -397,49 +397,49 @@ END RemoveDevice;
 PROCEDURE FindStream (name : ARRAY OF CHAR; mode : OpenType) : INTEGER;
 VAR
     stream : StreamBlockPtr;
-    result : INTEGER;
+    ignored : INTEGER;
     device : DevicePtr;
-    r5 : INTEGER;
-    buffer : ARRAY [0..28] OF CHAR;
-    big136 : ARRAY [0..133] OF CHAR;
-    big164 : ARRAY [0..163] OF CHAR;
+    result : INTEGER;
+    type : ARRAY [0..28] OF CHAR;
+    path : ARRAY [0..133] OF CHAR;
+    whole : ARRAY [0..163] OF CHAR;
     request : DevInterfaceR;
-    v36 : BOOLEAN;
+    isStream : BOOLEAN;
 BEGIN
-    r5 := SplitName (name, device, buffer, big136, TRUE, v36, TRUE, TRUE);
-    IF r5 >= 0 THEN
-        IF v36 THEN
-            stream := StreamBlockPtr (r5);
+    result := SplitName (name, device, type, path, TRUE, isStream, TRUE, TRUE);
+    IF result >= 0 THEN
+        IF isStream THEN
+            stream := StreamBlockPtr (result);
             IF (stream^.OpenMode # mode) AND (stream^.OpenMode # OpenUpdate) THEN
-                r5 := OperationError
+                result := OperationError
             END
         ELSE
             stream := NewStream ();
             IF stream = NIL THEN
-                r5 := IOError (NotEnoughStreams)
+                result := IOError (NotEnoughStreams)
             ELSE
                 stream^.DeviceID := device;
-                ConcatCC (buffer, Colon, big164);
-                ConcatCC (big164, big136, big164);
+                ConcatCC (type, Colon, whole);
+                ConcatCC (whole, path, whole);
                 WITH stream^ DO
-                    ObjectName.Data := CopyCS (big164);
-                    ObjectName.Length := LengthC (big164)
+                    ObjectName.Data := CopyCS (whole);
+                    ObjectName.Length := LengthC (whole)
                 END;
                 WITH request DO
                     Mode := mode;
                     StreamRef := stream
                 END;
-                r5 := stream^.DeviceID^.Driver (DevOpen, buffer, big136, ADR (request));
-                IF r5 < 0 THEN
-                    result := ReleaseStream (stream)
+                result := stream^.DeviceID^.Driver (DevOpen, type, path, ADR (request));
+                IF result < 0 THEN
+                    ignored := ReleaseStream (stream)
                 END
             END
         END
     END;
-    IF r5 >= 0 THEN
-        r5 := INTEGER (stream)
+    IF result >= 0 THEN
+        result := INTEGER (stream)
     END;
-    RETURN r5
+    RETURN result
 END FindStream;
 
 (* Acorn: 0E188 *)
@@ -655,16 +655,16 @@ PROCEDURE SBlockRead(VAR BytesInserted: CARDINAL;
                      BufferAddress: ADDRESS): INTEGER;
 VAR
     stream : StreamBlockPtr;
-    r6 : INTEGER;
+    result : INTEGER;
 BEGIN
     stream := StreamBlockPtr (StreamNumber);
     IF stream^.Validity # 6D6A7321H THEN
         RETURN StreamError
     ELSE
         stream^.Param := WORD (BlockLength);
-        r6 := stream^.Proc (stream, IOBlockRead, BufferAddress);
+        result := stream^.Proc (stream, IOBlockRead, BufferAddress);
         BytesInserted := CARDINAL (stream^.Param);
-        RETURN r6
+        RETURN result
     END
 END SBlockRead;
 
@@ -674,16 +674,16 @@ PROCEDURE SBlockWrite(VAR BytesWritten: CARDINAL;
                       BufferAddress: ADDRESS): INTEGER;
 VAR
     stream : StreamBlockPtr;
-    r6 : INTEGER;
+    result : INTEGER;
 BEGIN
     stream := StreamBlockPtr (StreamNumber);
     IF stream^.Validity # 6D6A7321H THEN
         RETURN StreamError
     ELSE
         stream^.Param := WORD (BlockLength);
-        r6 := stream^.Proc (stream, IOBlockWrite, BufferAddress);
+        result := stream^.Proc (stream, IOBlockWrite, BufferAddress);
         BytesWritten := CARDINAL (stream^.Param);
-        RETURN r6
+        RETURN result
     END
 END SBlockWrite;
 
@@ -692,15 +692,15 @@ PROCEDURE GetFileOffset(VAR Offset: CARDINAL; StreamNumber: CARDINAL)
                         : INTEGER;
 VAR
     stream : StreamBlockPtr;
-    r6 : INTEGER;
+    result : INTEGER;
 BEGIN
     stream := StreamBlockPtr (StreamNumber);
     IF stream^.Validity # 6D6A7321H THEN
         RETURN StreamError
     END;
-    r6 := stream^.Proc (stream, IOReadPtr, 0);
+    result := stream^.Proc (stream, IOReadPtr, 0);
     Offset := CARDINAL (stream^.Param);
-    RETURN r6
+    RETURN result
 END GetFileOffset;
 
 (* Acorn: 0E435 *)
@@ -720,15 +720,15 @@ PROCEDURE BytesOutstanding(VAR Available: CARDINAL;
                            StreamNumber: CARDINAL): INTEGER;
 VAR
     stream : StreamBlockPtr;
-    r6 : INTEGER;
+    result : INTEGER;
 BEGIN
     stream := StreamBlockPtr (StreamNumber);
     IF stream^.Validity # 6D6A7321H THEN
         RETURN StreamError
     END;
-    r6 := stream^.Proc (stream, IOBytesOutstanding, 0);
+    result := stream^.Proc (stream, IOBytesOutstanding, 0);
     Available := CARDINAL (stream^.Param);
-    RETURN r6
+    RETURN result
 END BytesOutstanding;
 
 (* Acorn: 0E483 *)
@@ -779,18 +779,18 @@ END SFlushOutput;
 PROCEDURE FullDeviceType (VAR Capabilities : IOCapabilities; Name : ARRAY OF CHAR) : INTEGER;
 VAR
     result : INTEGER;
-    v8 : BOOLEAN;
+    isStream : BOOLEAN;
     device : DevicePtr;
-    buffer : ARRAY [0..133] OF CHAR;
-    big32 : ARRAY [0..28] OF CHAR;
+    path : ARRAY [0..133] OF CHAR;
+    type : ARRAY [0..28] OF CHAR;
     request : DevInterfaceR;
 BEGIN
-    result := SplitName (Name, device, big32, buffer, TRUE, v8, TRUE, TRUE);
+    result := SplitName (Name, device, type, path, TRUE, isStream, TRUE, TRUE);
     IF result >= 0 THEN
-        IF v8 THEN
+        IF isStream THEN
             result := StreamType (Capabilities, CARDINAL (result))
         ELSE
-            result := device^.Driver (DevCapabilities, big32, buffer, ADR (request));
+            result := device^.Driver (DevCapabilities, type, path, ADR (request));
             IF result >= 0 THEN
                 Capabilities := request.Capabilities
             END
