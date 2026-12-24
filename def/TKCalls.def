@@ -10,8 +10,10 @@
 
 DEFINITION MODULE TKCalls ;
 
-EXPORT QUALIFIED Version ,
-                 TKwrch , TKstring , TKascii , TKnewl ,
+(* This is module 20 of Panos 1.40, which has only these constants. In 0.12 there was more here: see
+   TKRegisters. *)
+
+EXPORT QUALIFIED TKwrch , TKstring , TKascii , TKnewl ,
                  TKrdch , TKbyte , TKword , TKcli ,
                  TKfile , TKfind , TKargs , TKbget ,
                  TKbput , TKgbpb , TKexitProgram ,
@@ -21,9 +23,7 @@ EXPORT QUALIFIED Version ,
                  TKsetVdt , 
                  TKsplit , TKcomm , TKgetVersion ,
                  TKsetVduHandler , TKreadConfigSwitches ,
-                 TKpriviledge , TKsetOscliLoad ,
-
-                 Register , TKCall ;    
+                 TKpriviledge , TKsetOscliLoad ;
 
 
 CONST
@@ -57,13 +57,5 @@ CONST
    TKreadConfigSwitches       = 54 ;
    TKpriviledge               = 55 ;
    TKsetOscliLoad             = 56 ;
-
-PROCEDURE Version( VAR String : ARRAY OF CHAR )  ;
-
-PROCEDURE TKCall ;
-(* Performs the TK call specified by the Register array. *)
-
-VAR
-   Register                   : ARRAY [ 0..7 ] OF CARDINAL ;
 
 END TKCalls.
