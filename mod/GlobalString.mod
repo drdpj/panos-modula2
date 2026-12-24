@@ -47,17 +47,17 @@ PROCEDURE Initialise (Size : CARDINAL);
 VAR
     i : CARDINAL;
     unused : CARDINAL;
-    v12 : CARDINAL;
+    place : CARDINAL;
 BEGIN
     Used := 0;
     StoreSize := Size;
     IF SystemAllocate (Buffer, Size) < 0 THEN
         InitialisationFails (GlobalStringText, "store allocation failed")
     END;
-    v12 := 0;
+    place := 0;
     FOR i := 1 TO 7 DO
         WITH Prefixes [i] DO
-            IF ExtractElement ("Context$ File$dfs:- File$ Program$ Alias$ CLI$ Link$Lib", v12,
+            IF ExtractElement ("Context$ File$dfs:- File$ Program$ Alias$ CLI$ Link$Lib", place,
                 Text) THEN
                 Length := LengthC (Text)
             ELSE
@@ -89,7 +89,7 @@ PROCEDURE Shorten (VAR Name : ARRAY OF CHAR);
 VAR
     i : CARDINAL;
     length : CARDINAL;
-    r4 : CARDINAL;
+    rest : CARDINAL;
 BEGIN
     i := 0;
     length := LengthC (Name);
@@ -97,10 +97,10 @@ BEGIN
         INC (i);
         WITH Prefixes [i] DO
             IF (length >= Length) AND BeginsWith (Text, Name) THEN
-                r4 := length - Length;
-                CopyBytes (r4, ADR (Name [Length]), ADR (Name [1]));
+                rest := length - Length;
+                CopyBytes (rest, ADR (Name [Length]), ADR (Name [1]));
                 Name [0] := CHAR (128 + i - 1);
-                Name [1 + r4] := 0C;
+                Name [1 + rest] := 0C;
                 RETURN
             END
         END
@@ -139,10 +139,10 @@ END IsReserved;
 PROCEDURE Find (Name : ARRAY OF CHAR; VAR Place : CARDINAL) : BOOLEAN;
 VAR
     ch : CHAR;
-    v8 : CARDINAL;
-    r6 : CHAR;
+    size : CARDINAL;
+    stored : CHAR;
     length : CARDINAL;
-    v20 : BOOLEAN;
+    found : BOOLEAN;
     i : CARDINAL;
     j : CARDINAL;
 BEGIN
@@ -150,55 +150,55 @@ BEGIN
     length := LengthC (Name);
     Place := 0;
     i := 0;
-    v20 := FALSE;
-    WHILE (i < Used) AND NOT v20 DO
+    found := FALSE;
+    WHILE (i < Used) AND NOT found DO
         Place := i;
-        v8 := ORD (Buffer^ [i]);
+        size := ORD (Buffer^ [i]);
         INC (i);
-        IF v8 = length THEN
+        IF size = length THEN
             j := 0;
             LOOP
-                IF j = v8 THEN
+                IF j = size THEN
                     EXIT
                 END;
-                r6 := Buffer^ [i];
+                stored := Buffer^ [i];
                 ch := Name [j];
-                IF ("A" <= r6) AND (r6 <= "Z") THEN
-                    r6 := CHAR (ORD (r6) + 32)
+                IF ("A" <= stored) AND (stored <= "Z") THEN
+                    stored := CHAR (ORD (stored) + 32)
                 END;
                 IF ("A" <= ch) AND (ch <= "Z") THEN
                     ch := CHAR (ORD (ch) + 32)
                 END;
-                IF r6 # ch THEN
+                IF stored # ch THEN
                     EXIT
                 END;
                 INC (j);
                 INC (i)
             END;
-            v20 := j = v8;
-            i := Place + v8 + 1
+            found := j = size;
+            i := Place + size + 1
         ELSE
-            INC (i, v8)
+            INC (i, size)
         END;
         i := ORD (Buffer^ [i]) + i + 1
     END;
-    RETURN v20
+    RETURN found
 END Find;
 
 (* Takes a name and its value out of the store. Acorn: 0AA19 *)
 PROCEDURE Remove (Place : CARDINAL);
 VAR
-    r6 : CARDINAL;
-    r5 : CARDINAL;
-    r4 : CARDINAL;
-    v16 : CARDINAL;
+    both : CARDINAL;
+    nameSize : CARDINAL;
+    valueSize : CARDINAL;
+    after : CARDINAL;
 BEGIN
-    r5 := ORD (Buffer^ [Place]) + 1;
-    r4 := ORD (Buffer^ [r5 + Place]) + 1;
-    r6 := r4 + r5;
-    v16 := Used - (r6 + Place);
-    CopyBytes (v16, ADR (Buffer^ [r6 + Place]), ADR (Buffer^ [Place]));
-    DEC (Used, r6)
+    nameSize := ORD (Buffer^ [Place]) + 1;
+    valueSize := ORD (Buffer^ [nameSize + Place]) + 1;
+    both := valueSize + nameSize;
+    after := Used - (both + Place);
+    CopyBytes (after, ADR (Buffer^ [both + Place]), ADR (Buffer^ [Place]));
+    DEC (Used, both)
 END Remove;
 
 (* Puts a name and its value at the end of the store. Returns FALSE if there isn't room.
@@ -206,27 +206,27 @@ END Remove;
 PROCEDURE Add (Name, Value : ARRAY OF CHAR) : BOOLEAN;
 VAR
     length : CARDINAL;
-    r6 : CARDINAL;
-    r5 : CARDINAL;
-    r4 : CARDINAL;
+    place : CARDINAL;
+    valueLength : CARDINAL;
+    both : CARDINAL;
 BEGIN
     Shorten (Name);
     length := LengthC (Name);
-    r5 := LengthC (Value);
-    r4 := r5 + length + 2;
-    IF (r5 > 255) OR (length > 255) THEN
+    valueLength := LengthC (Value);
+    both := valueLength + length + 2;
+    IF (valueLength > 255) OR (length > 255) THEN
         RETURN FALSE
     ELSE
-        IF r4 > StoreSize - Used THEN
+        IF both > StoreSize - Used THEN
             RETURN FALSE
         END;
-        r6 := Used;
-        INC (Used, r4);
-        Buffer^ [r6] := CHAR (length);
-        CopyBytes (length, ADR (Name [0]), ADR (Buffer^ [r6 + 1]));
-        INC (r6, 1 + length);
-        Buffer^ [r6] := CHAR (r5);
-        CopyBytes (r5, ADR (Value [0]), ADR (Buffer^ [r6 + 1]));
+        place := Used;
+        INC (Used, both);
+        Buffer^ [place] := CHAR (length);
+        CopyBytes (length, ADR (Name [0]), ADR (Buffer^ [place + 1]));
+        INC (place, 1 + length);
+        Buffer^ [place] := CHAR (valueLength);
+        CopyBytes (valueLength, ADR (Value [0]), ADR (Buffer^ [place + 1]));
         RETURN TRUE
     END
 END Add;
@@ -234,17 +234,17 @@ END Add;
 (* Gets a name or a value from the store. Returns FALSE if there isn't room for it. Acorn: 0AB03 *)
 PROCEDURE GetText (VAR Text : ARRAY OF CHAR; Place : CARDINAL) : BOOLEAN;
 VAR
-    r7 : CARDINAL;
+    length : CARDINAL;
     unused : CARDINAL;
 BEGIN
-    r7 := ORD (Buffer^ [Place]);
-    IF r7 > (HIGH (Text) + 1) THEN
+    length := ORD (Buffer^ [Place]);
+    IF length > (HIGH (Text) + 1) THEN
         RETURN FALSE
     ELSE
-        CopyBytes (r7, ADR (Buffer^ [Place + 1]), ADR (Text [0]));
-        IF r7 = (HIGH (Text) + 1) THEN
+        CopyBytes (length, ADR (Buffer^ [Place + 1]), ADR (Text [0]));
+        IF length = (HIGH (Text) + 1) THEN
         ELSE
-            Text [r7] := 0C
+            Text [length] := 0C
         END;
         RETURN TRUE
     END
@@ -263,14 +263,14 @@ BEGIN
         IF Time (buffer, Length) >= 0 THEN
             buffer [Length] := 0C
         ELSE
-            buffer := UnsetText (*8 of 1*);
+            buffer := UnsetText;
             Length := 7
         END
     ELSIF EqualIgnoringCase (SYSDateText, Name) THEN
         IF Date (buffer, Length) >= 0 THEN
             buffer [Length] := 0C
         ELSE
-            buffer := UnsetText (*8 of 1*);
+            buffer := UnsetText;
             Length := 7
         END
     ELSIF EqualIgnoringCase (SYSVersionText, Name) THEN
@@ -294,7 +294,7 @@ PROCEDURE GetGlobalString (VAR EnvValue: ARRAY OF CHAR;
                            VAR EnvValueLength: CARDINAL;
                            EnvName : ARRAY OF CHAR): INTEGER;
 VAR
-    v4 : CARDINAL;
+    place : CARDINAL;
 BEGIN
     IF IsReserved (EnvName) AND GetReserved (EnvName, EnvValue, EnvValueLength) THEN
         IF EnvValueLength = 0 THEN
@@ -302,9 +302,9 @@ BEGIN
         END;
         RETURN 0
     END;
-    IF Find (EnvName, v4) THEN
-        v4 := ORD (Buffer^ [v4]) + v4 + 1;
-        IF GetText (EnvValue, v4) THEN
+    IF Find (EnvName, place) THEN
+        place := ORD (Buffer^ [place]) + place + 1;
+        IF GetText (EnvValue, place) THEN
             EnvValueLength := LengthC (EnvValue);
             RETURN 0
         END;
@@ -316,13 +316,13 @@ END GetGlobalString;
 (* FAULT: if there isn't room for the new value, the old one is lost. Acorn: 0ACD1 *)
 PROCEDURE SetGlobalString (EnvName, EnvValue: ARRAY OF CHAR): INTEGER;
 VAR
-    v4 : CARDINAL;
+    place : CARDINAL;
 BEGIN
     IF IsReserved (EnvName) THEN
         RETURN GlobalErrorAbout (CantSetReservedString, EnvName)
     END;
-    IF Find (EnvName, v4) THEN
-        Remove (v4)
+    IF Find (EnvName, place) THEN
+        Remove (place)
     END;
     IF Add (EnvName, EnvValue) THEN
         RETURN 0
@@ -333,13 +333,13 @@ END SetGlobalString;
 (* Removes a name. Acorn: 0AD1D *)
 PROCEDURE DeleteGlobalString (Name: ARRAY OF CHAR): INTEGER;
 VAR
-    v4 : CARDINAL;
+    place : CARDINAL;
 BEGIN
     IF IsReserved (Name) THEN
         RETURN GlobalErrorAbout (CantDeleteReservedString, Name)
     END;
-    IF Find (Name, v4) THEN
-        Remove (v4);
+    IF Find (Name, place) THEN
+        Remove (place);
         RETURN 0
     END;
     RETURN GlobalErrorAbout (EnvVarNotFound, Name)
@@ -351,7 +351,7 @@ PROCEDURE GetGlobalStringName (VAR Name: ARRAY OF CHAR;
                                VAR NameLength: CARDINAL;
                                    index: CARDINAL): INTEGER;
 VAR
-    r7 : CARDINAL;
+    place : CARDINAL;
 
     (* The names that belong to Panos come after all the others. Acorn: 0AD5D *)
     PROCEDURE ReservedName (Index : CARDINAL; VAR Name : ARRAY OF CHAR; VAR NameLength : CARDINAL)
@@ -362,11 +362,11 @@ VAR
     BEGIN
         CASE Index OF
             0 :
-                buffer := SYSTimeText (*12 of 1*)
+                buffer := SYSTimeText
         |   1 :
-                buffer := SYSDateText (*12 of 1*)
+                buffer := SYSDateText
         |   2 :
-                buffer := SYSVersionText (*12 of 1*)
+                buffer := SYSVersionText
         ELSE
             RETURN GlobalError (EnvVarNotFound)
         END;
@@ -380,16 +380,16 @@ VAR
     END ReservedName;
 
 BEGIN
-    r7 := 0;
-    WHILE (index # 0) AND (r7 < Used) DO
-        INC (r7, ORD (Buffer^ [r7]) + 1);
-        INC (r7, ORD (Buffer^ [r7]) + 1);
+    place := 0;
+    WHILE (index # 0) AND (place < Used) DO
+        INC (place, ORD (Buffer^ [place]) + 1);
+        INC (place, ORD (Buffer^ [place]) + 1);
         DEC (index)
     END;
-    IF r7 >= Used THEN
+    IF place >= Used THEN
         RETURN ReservedName (index, Name, NameLength)
     END;
-    IF GetText (Name, r7) AND Lengthen (Name) THEN
+    IF GetText (Name, place) AND Lengthen (Name) THEN
         NameLength := LengthC (Name);
         RETURN 0
     END;
@@ -401,13 +401,13 @@ PROCEDURE XGetGlobalString (VAR EnvValue: ARRAY OF CHAR;
                             EnvName : ARRAY OF CHAR): CARDINAL;
 VAR
     result : INTEGER;
-    v8 : CARDINAL;
+    length : CARDINAL;
 BEGIN
-    result := GetGlobalString (EnvValue, v8, EnvName);
+    result := GetGlobalString (EnvValue, length, EnvName);
     IF result < 0 THEN
         SystemSignal (result, 4)
     END;
-    RETURN v8
+    RETURN length
 END XGetGlobalString;
 
 (* Acorn: 0AE6B *)
