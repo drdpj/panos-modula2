@@ -125,12 +125,12 @@ END NamedBBCError;
 (* Acorn: 0764E *)
 PROCEDURE FindFilingSystem (name : ARRAY OF CHAR) : FilingSystem;
 VAR
-    r7 : FilingSystem;
+    system : FilingSystem;
 BEGIN
     IF LengthC (name) # 0 THEN
-        FOR r7 := DFS TO WDFS DO
-            IF EqualIgnoringCase (Systems [r7].Name, name) THEN
-                RETURN r7
+        FOR system := DFS TO WDFS DO
+            IF EqualIgnoringCase (Systems [system].Name, name) THEN
+                RETURN system
             END
         END;
         Panic ("Filing.GetFS - bad name")
@@ -141,12 +141,12 @@ END FindFilingSystem;
 (* Acorn: 07699 *)
 PROCEDURE NameOfFilingSystem (number : CARDINAL; VAR name : ARRAY OF CHAR) : INTEGER;
 VAR
-    r7 : FilingSystem;
+    system : FilingSystem;
     unused : CARDINAL;
 BEGIN
-    FOR r7 := DFS TO WDFS DO
-        IF Systems [r7].Number = number THEN
-            CopyCC (Systems [r7].Name, name);
+    FOR system := DFS TO WDFS DO
+        IF Systems [system].Number = number THEN
+            CopyCC (Systems [system].Name, name);
             RETURN 0
         END
     END;
@@ -189,82 +189,82 @@ END DisposeServer;
    root (or the user's own directory) the default one. Acorn: 07757 *)
 PROCEDURE SetDirectory () : INTEGER;
 VAR
-    big8 : FileHandle;
-    big12 : TransferBlock;
+    file : FileHandle;
+    transfer : TransferBlock;
     result : INTEGER;
-    v16 : CARDINAL;
-    big164 : FullName;
-    buffer : ARRAY [0..15] OF CHAR;
-    r5 : ServerPtr;
-    v32 : ServerPtr;
-    v36 : BOOLEAN;
+    code : CARDINAL;
+    root : FullName;
+    disc : ARRAY [0..15] OF CHAR;
+    before : ServerPtr;
+    server : ServerPtr;
+    present : BOOLEAN;
 BEGIN
     IF Current = NFS THEN
-        v36 := HasEconet ();
-        IF NOT v36 THEN
+        present := HasEconet ();
+        IF NOT present THEN
             RETURN FileError (36)
         END;
         result := SelectDirectory ("& ");
         IF result < 0 THEN
             RETURN result
         END;
-        big8.Number := Systems [Current].Number;
-        big8.Server := NIL;
-        big12 [0] := ADR (buffer);
-        result := Transfer (5, big8, big12);
+        file.Number := Systems [Current].Number;
+        file.Server := NIL;
+        transfer [0] := ADR (disc);
+        result := Transfer (5, file, transfer);
         IF result < 0 THEN
             RETURN result
         END;
-        result := NewServer (v32);
+        result := NewServer (server);
         IF result < 0 THEN
             RETURN result
         END;
-        v32^.Next := NIL;
-        v32^.Station [0] := 0C;
-        result := TKCALL (7, 19, ADR (v32^.Station [0]));
-        v16 := INTEGER (REGISTER (1));
+        server^.Next := NIL;
+        server^.Station [0] := 0C;
+        result := TKCALL (7, 19, ADR (server^.Station [0]));
+        code := INTEGER (REGISTER (1));
         IF result < 0 THEN
-            RETURN BBCError (v16)
+            RETURN BBCError (code)
         END;
         IF Servers = NIL THEN
-            Servers := v32;
-            DefaultServer := v32;
-            CurrentServer := v32
+            Servers := server;
+            DefaultServer := server;
+            CurrentServer := server
         ELSE
             CurrentServer := Servers;
-            r5 := Servers;
-            WHILE (CurrentServer # NIL) AND ((CurrentServer^.Station [1] # v32^.Station [1]) OR
-                (CurrentServer^.Station [2] # v32^.Station [2])) DO
-                r5 := CurrentServer;
+            before := Servers;
+            WHILE (CurrentServer # NIL) AND ((CurrentServer^.Station [1] # server^.Station [1]) OR
+                (CurrentServer^.Station [2] # server^.Station [2])) DO
+                before := CurrentServer;
                 CurrentServer := CurrentServer^.Next
             END;
             IF CurrentServer = NIL THEN
-                r5^.Next := v32;
-                CurrentServer := v32
+                before^.Next := server;
+                CurrentServer := server
             ELSE
-                v32^.Next := CurrentServer^.Next;
-                CurrentServer^ := v32^;
-                DisposeServer (v32)
+                server^.Next := CurrentServer^.Next;
+                CurrentServer^ := server^;
+                DisposeServer (server)
             END
         END;
-        CopyCC (buffer, CurrentServer^.Disc);
+        CopyCC (disc, CurrentServer^.Disc);
         CurrentServer^.Library [0] := "/";
-        big12 [0] := ADR (CurrentServer^.Library [1]);
-        IF Transfer (6, big8, big12) < 0 THEN
+        transfer [0] := ADR (CurrentServer^.Library [1]);
+        IF Transfer (6, file, transfer) < 0 THEN
             CurrentServer^.Library [0] := 0C
         END;
         CurrentServer^.Default [0] := 0C;
         CurrentServer^.Selected [0] := 0C
     END;
-    GetRoot (big164);
-    ConcatCC (big164, Dot, big164);
+    GetRoot (root);
+    ConcatCC (root, Dot, root);
     IF Current = NFS THEN
-        ConcatCC (big164, Ampersand, big164)
+        ConcatCC (root, Ampersand, root)
     ELSE
-        ConcatCC (big164, Dollar, big164)
+        ConcatCC (root, Dollar, root)
     END;
     WITH Systems [Current] DO
-        CopyCC (big164, Default^);
+        CopyCC (root, Default^);
         CopyCC (Text, Selected^)
     END;
     RETURN 0
@@ -275,19 +275,19 @@ END SetDirectory;
 PROCEDURE FindServer (station : ARRAY OF CHAR; VAR server : ServerPtr) : INTEGER;
 VAR
     result : INTEGER;
-    v8 : CARDINAL;
-    v12 : CARDINAL;
+    network : CARDINAL;
+    number : CARDINAL;
     buffer : ARRAY [0..30] OF CHAR;
 BEGIN
     result := 0;
     IF station [0] = 0C THEN
         server := DefaultServer
     ELSE
-        result := ParseStation (station, v8, v12);
+        result := ParseStation (station, network, number);
         IF result >= 0 THEN
             server := Servers;
-            WHILE (server # NIL) AND ((ORD (server^.Station [1]) # v12) OR (ORD (server^.Station
-                [2]) # v8)) DO
+            WHILE (server # NIL) AND ((ORD (server^.Station [1]) # number) OR (ORD (server^.Station
+                [2]) # network)) DO
                 server := server^.Next
             END
         END
@@ -335,15 +335,15 @@ END UseServer;
 PROCEDURE UseFilingSystem (file : FileHandle);
 VAR
     result : INTEGER;
-    r6 : CARDINAL;
+    number : CARDINAL;
 BEGIN
-    r6 := file.Number MOD 256;
-    IF NOT (r6 IN {4, 5, 8, 11}) THEN
+    number := file.Number MOD 256;
+    IF NOT (number IN {4, 5, 8, 11}) THEN
         Panic ("SelectFS -  bad id")
     END;
-    IF Systems [Current].Number # r6 THEN
-        Current := SystemOfNumber [r6];
-        result := TKCALL (6, 143, 18, r6)
+    IF Systems [Current].Number # number THEN
+        Current := SystemOfNumber [number];
+        result := TKCALL (6, 143, 18, number)
     END;
     IF (Current = NFS) AND (file.Server # NIL) AND (file.Server # CurrentServer) THEN
         SaveServer (CurrentServer);
@@ -355,9 +355,9 @@ END UseFilingSystem;
 (* Does what OSFILE does. The name is in the selected directory. Acorn: 07B8E *)
 PROCEDURE Catalogue (action : CARDINAL; name : ARRAY OF CHAR; VAR block : OSFileArray) : INTEGER;
 VAR
-    r7 : INTEGER;
-    v8 : CARDINAL;
-    unused12 : CARDINAL;
+    result : INTEGER;
+    length : CARDINAL;
+    unused : CARDINAL;
 
     (* Acorn: 07B1A *)
     PROCEDURE Clear (VAR block : OSFileArray) : INTEGER;
@@ -375,7 +375,7 @@ VAR
             Register [0] := 10;
             Register [1] := action;
             Register [2] := ADR (name [0]);
-            Register [3] := v8;
+            Register [3] := length;
             Register [4] := block [0];
             Register [5] := block [1];
             Register [6] := block [2];
@@ -388,19 +388,19 @@ VAR
     END CallOSFile;
 
 BEGIN
-    v8 := LengthC (name);
-    IF (v8 = 0) OR (Current = NFS) AND (name [0] = "&") THEN
+    length := LengthC (name);
+    IF (length = 0) OR (Current = NFS) AND (name [0] = "&") THEN
         IF action = 5 THEN
             RETURN Clear (block)
         END;
         RETURN NamedError (NullName)
     END;
-    r7 := CallOSFile (FALSE);
+    result := CallOSFile (FALSE);
     IF (Register [1] MOD 256 = 168) AND (Current = NFS) THEN
         IF action IN {2, 3} THEN
             RETURN 0
         ELSIF action IN {1, 4} THEN
-            r7 := CallOSFile (TRUE)
+            result := CallOSFile (TRUE)
         END
     END;
     IF (Current = DFS) AND (action # 0) THEN
@@ -411,25 +411,25 @@ BEGIN
     block [2] := Register [6];
     block [3] := Register [7];
     IF action = 5 THEN
-        IF r7 < 1 THEN
+        IF result < 1 THEN
             IF (Current = DFS) AND IsDFSDirectory (name) THEN
-                r7 := Clear (block)
+                result := Clear (block)
             ELSE
-                r7 := NamedError (FileNotFound)
+                result := NamedError (FileNotFound)
             END
         END
     ELSIF INTEGER (Register [0]) < 0 THEN
-        r7 := NamedBBCError (r7)
-    ELSIF (Current IN SystemSet {ADFS, WDFS}) AND (action # 0) AND (r7 # 1) AND (r7 # 2) THEN
-        r7 := NamedError (FileNotFound)
-    ELSIF r7 = 0 THEN
-        IF (Current = DFS) AND (action = 6) AND (Systems [DFS].Selected^ [3] = "$") AND (v8 = 1)
+        result := NamedBBCError (result)
+    ELSIF (Current IN SystemSet {ADFS, WDFS}) AND (action # 0) AND (result # 1) AND (result # 2) THEN
+        result := NamedError (FileNotFound)
+    ELSIF result = 0 THEN
+        IF (Current = DFS) AND (action = 6) AND (Systems [DFS].Selected^ [3] = "$") AND (length = 1)
             THEN
         ELSIF action IN {4, 6} THEN
-            r7 := NamedError (FileNotFound)
+            result := NamedError (FileNotFound)
         END
     END;
-    RETURN r7
+    RETURN result
 END Catalogue;
 
 (* Returns what the file is, or 0 if there is none. Acorn: 07CFD *)
@@ -437,54 +437,54 @@ PROCEDURE PANOSFile (Command : CARDINAL; filename : ARRAY OF CHAR;
                      VAR ParamBlockArray : OSFileArray) : INTEGER;
 VAR
     result : INTEGER;
-    big136 : PathName;
-    big16 : LeafName;
-    r5 : ServerPtr;
-    big8 : FileHandle;
-    v24 : CARDINAL;
-    buffer : ARRAY [0..20] OF CHAR;
+    directory : PathName;
+    leaf : LeafName;
+    oldServer : ServerPtr;
+    file : FileHandle;
+    place : CARDINAL;
+    station : ARRAY [0..20] OF CHAR;
     device : DevicePtr;
-    r4 : CARDINAL;
-    v40 : BOOLEAN;
-    v44 : BOOLEAN;
-    v48 : DevProc;
+    number : CARDINAL;
+    ofExtension : BOOLEAN;
+    isStream : BOOLEAN;
+    ourDriver : DevProc;
 BEGIN
-    result := SplitName (filename, device, Device, Path, FALSE, v44, TRUE, TRUE);
+    result := SplitName (filename, device, Device, Path, FALSE, isStream, TRUE, TRUE);
     IF result < 0 THEN
         RETURN result
     END;
-    v48 := HostDriver;
-    IF CARDINAL (device^.Driver) # CARDINAL (v48) THEN
+    ourDriver := HostDriver;
+    IF CARDINAL (device^.Driver) # CARDINAL (ourDriver) THEN
         RETURN NamedError (BadFSName)
     END;
-    IF FindC (Device, "#", v24) THEN
-        ExtractCC (Device, v24 + 1, LengthC (Device), buffer);
-        ExtractCC (Device, 0, v24, SystemPart)
+    IF FindC (Device, "#", place) THEN
+        ExtractCC (Device, place + 1, LengthC (Device), station);
+        ExtractCC (Device, 0, place, SystemPart)
     ELSE
         CopyCC (Device, SystemPart);
-        buffer [0] := 0C
+        station [0] := 0C
     END;
-    r4 := Systems [FindFilingSystem (SystemPart)].Number;
-    big8.Number := r4;
-    big8.Server := NIL;
-    CopyCC (Path, big136);
-    UseFilingSystem (big8);
+    number := Systems [FindFilingSystem (SystemPart)].Number;
+    file.Number := number;
+    file.Server := NIL;
+    CopyCC (Path, directory);
+    UseFilingSystem (file);
     IF Current = NFS THEN
-        r5 := CurrentServer;
-        result := FindServer (buffer, CurrentServer);
+        oldServer := CurrentServer;
+        result := FindServer (station, CurrentServer);
         IF result < 0 THEN
             RETURN result
         END;
-        IF r5 # CurrentServer THEN
-            SaveServer (r5);
+        IF oldServer # CurrentServer THEN
+            SaveServer (oldServer);
             UseServer (CurrentServer)
         END
     END;
-    MakePath (big136, big136, v40);
-    SplitLeaf (big136, big16);
-    result := GoToDirectory (big136, Command = 0, v40);
+    MakePath (directory, directory, ofExtension);
+    SplitLeaf (directory, leaf);
+    result := GoToDirectory (directory, Command = 0, ofExtension);
     IF result >= 0 THEN
-        result := Catalogue (Command, big16, ParamBlockArray)
+        result := Catalogue (Command, leaf, ParamBlockArray)
     END;
     RETURN result
 END PANOSFile;
@@ -492,34 +492,34 @@ END PANOSFile;
 (* Selects a directory with the filing system's own commands. Acorn: 07E74 *)
 PROCEDURE SelectDirectory (path : ARRAY OF CHAR) : INTEGER;
 VAR
-    big136 : PathName;
+    command : PathName;
     result : INTEGER;
-    v12 : CARDINAL;
-    r6 : CARDINAL;
+    dot : CARDINAL;
+    start : CARDINAL;
 BEGIN
-    v12 := 0;
+    dot := 0;
     IF Current = NFS THEN
         IF path [0] = ":" THEN
-            IF FindC (path, ".", v12) THEN
-                r6 := v12 + 1
+            IF FindC (path, ".", dot) THEN
+                start := dot + 1
             ELSE
-                r6 := v12
+                start := dot
             END;
-            ExtractCC (path, 1, v12, big136);
-            ConcatCC ("sdisc ", big136, big136);
-            result := CallCLI (big136);
+            ExtractCC (path, 1, dot, command);
+            ConcatCC ("sdisc ", command, command);
+            result := CallCLI (command);
             IF result < 0 THEN
                 CopyCC (Text, Systems [Current].Selected^);
                 RETURN result
             END;
-            IF r6 # v12 THEN
-                ExtractCC (path, r6, LengthC (path), path)
+            IF start # dot THEN
+                ExtractCC (path, start, LengthC (path), path)
             ELSE
                 RETURN result
             END
         END;
         IF path [0] = "&" THEN
-            IF v12 = 0 THEN
+            IF dot = 0 THEN
                 result := CallCLI ("dir");
                 IF result < 0 THEN
                     RETURN result
@@ -531,8 +531,8 @@ BEGIN
             END
         END
     END;
-    ConcatCC ("dir ", path, big136);
-    RETURN CallCLI (big136)
+    ConcatCC ("dir ", path, command);
+    RETURN CallCLI (command)
 END SelectDirectory;
 
 (* The name of the disc that is used if none is given. Acorn: 07FAA *)
@@ -552,163 +552,163 @@ END GetRoot;
 (* Selects a directory, if it isn't selected already, by the shortest way. Acorn: 07FED *)
 PROCEDURE GoToDirectory (path : ARRAY OF CHAR; writing, ofExtension : BOOLEAN) : INTEGER;
 VAR
-    big136 : PathName;
-    big136x : PathName;
+    command : PathName;
+    oldPath : PathName;
     i : CARDINAL;
     length : CARDINAL;
+    ignored : INTEGER;
+    pathLength : CARDINAL;
+    suffix : ARRAY [0..1] OF CHAR;
     result : INTEGER;
-    v24 : CARDINAL;
-    buffer : ARRAY [0..1] OF CHAR;
-    r6 : INTEGER;
-    v36 : PathRelation;
-    r5 : CARDINAL;
-    v44 : CARDINAL;
-    r4 : CARDINAL;
+    relation : PathRelation;
+    carets : CARDINAL;
+    difference : CARDINAL;
+    same : CARDINAL;
     block : OSFileArray;
 BEGIN
-    CopyCC (Systems [Current].Selected^, big136x);
+    CopyCC (Systems [Current].Selected^, oldPath);
     IF Current = DFS THEN
         i := 0;
-        v24 := LengthC (path);
-        buffer := ".$";
-        IF FindC (path, ".", i) AND (path [v24 - 1] # "&") THEN
-            buffer [1] := path [v24 - 1]
+        pathLength := LengthC (path);
+        suffix := ".$";
+        IF FindC (path, ".", i) AND (path [pathLength - 1] # "&") THEN
+            suffix [1] := path [pathLength - 1]
         END;
-        IF (v24 > 6) OR (v24 > 4) AND (path [4] # ".") THEN
+        IF (pathLength > 6) OR (pathLength > 4) AND (path [4] # ".") THEN
             RETURN FileErrorAbout (DirectoryNotFound, path)
         END;
-        IF i # v24 THEN
+        IF i # pathLength THEN
             path [i] := 0C
         END;
         INC (i);
-        ConcatCC (path, buffer, big136);
-        IF big136 [i] # "$" THEN
-            result := SelectDirectory (Dollar)
+        ConcatCC (path, suffix, command);
+        IF command [i] # "$" THEN
+            ignored := SelectDirectory (Dollar)
         END;
-        IF (big136 [i] # "$") AND NOT ofExtension AND writing AND (Catalogue (5, big136, block)
+        IF (command [i] # "$") AND NOT ofExtension AND writing AND (Catalogue (5, command, block)
             # 2) THEN
-            r6 := FileErrorAbout (NotADirectory, big136)
+            result := FileErrorAbout (NotADirectory, command)
         ELSE
-            r6 := SelectDirectory (big136)
+            result := SelectDirectory (command)
         END;
-        IF r6 >= 0 THEN
-            CopyCC (big136, Systems [DFS].Selected^)
+        IF result >= 0 THEN
+            CopyCC (command, Systems [DFS].Selected^)
         ELSE
-            CopyCC (Text, big136x)
+            CopyCC (Text, oldPath)
         END
     ELSE
-        r4 := ComparePaths (Systems [Current].Selected^, path, v36, v44);
-        IF v36 = Same THEN
+        same := ComparePaths (Systems [Current].Selected^, path, relation, difference);
+        IF relation = Same THEN
             RETURN 0
         END;
         CopyCC (path, Systems [Current].Selected^);
         IF Current # NFS THEN
             IF EqualIgnoringCase (path, Previous^) THEN
-                CopyCC (big136x, Previous^);
+                CopyCC (oldPath, Previous^);
                 RETURN CallCLI ("back")
             END;
-            CopyCC (big136x, Previous^)
+            CopyCC (oldPath, Previous^)
         END;
-        big136 [0] := 0C;
-        r5 := 0;
-        IF (v36 = Elsewhere) AND (r4 # 0) THEN
+        command [0] := 0C;
+        carets := 0;
+        IF (relation = Elsewhere) AND (same # 0) THEN
             IF Current = NFS THEN
-                r4 := 0
+                same := 0
             ELSE
-                big136 [0] := "^";
-                big136 [1] := 0C;
-                i := r4;
-                r5 := 1;
-                WHILE FindC (big136x, ".", i) DO
-                    INC (r5);
+                command [0] := "^";
+                command [1] := 0C;
+                i := same;
+                carets := 1;
+                WHILE FindC (oldPath, ".", i) DO
+                    INC (carets);
                     INC (i);
-                    ConcatCC (big136, ".^", big136)
+                    ConcatCC (command, ".^", command)
                 END
             END
         END;
         i := LengthC (path);
-        IF i <= r4 THEN
-            IF (Current # NFS) AND (v44 <= r5 + 1) THEN
-                ExtractCC (path, 3, i, big136)
+        IF i <= same THEN
+            IF (Current # NFS) AND (difference <= carets + 1) THEN
+                ExtractCC (path, 3, i, command)
             END
         ELSE
-            IF r5 # 0 THEN
-                IF v44 < r5 + 1 THEN
-                    ExtractCC (path, 3, r4, big136)
+            IF carets # 0 THEN
+                IF difference < carets + 1 THEN
+                    ExtractCC (path, 3, same, command)
                 ELSE
-                    ConcatCC (big136, Dot, big136)
+                    ConcatCC (command, Dot, command)
                 END
             END;
-            ExtractCC (path, r4, i, path);
-            ConcatCC (big136, path, big136)
+            ExtractCC (path, same, i, path);
+            ConcatCC (command, path, command)
         END;
-        r6 := SelectDirectory (big136);
-        IF (r6 < 0) AND writing AND ofExtension THEN
-            length := LengthC (big136);
+        result := SelectDirectory (command);
+        IF (result < 0) AND writing AND ofExtension THEN
+            length := LengthC (command);
             i := length;
-            WHILE (length # 0) AND (big136 [length] # ".") DO
+            WHILE (length # 0) AND (command [length] # ".") DO
                 DEC (length)
             END;
             IF length # 0 THEN
-                ExtractCC (big136, length + 1, i, path)
+                ExtractCC (command, length + 1, i, path)
             ELSE
-                CopyCC (big136, path)
+                CopyCC (command, path)
             END;
-            big136 [length] := 0C;
+            command [length] := 0C;
             IF Current IN SystemSet {ADFS, WDFS} THEN
                 CopyCC (Text, Previous^)
             END;
             IF length # 0 THEN
-                r6 := SelectDirectory (big136)
+                result := SelectDirectory (command)
             ELSE
-                r6 := 0
+                result := 0
             END;
-            IF r6 >= 0 THEN
-                ConcatCC ("cdir ", path, big136);
-                r6 := CallCLI (big136);
-                IF r6 >= 0 THEN
-                    r6 := SelectDirectory (path)
+            IF result >= 0 THEN
+                ConcatCC ("cdir ", path, command);
+                result := CallCLI (command);
+                IF result >= 0 THEN
+                    result := SelectDirectory (path)
                 END
             END;
-            IF r6 < 0 THEN
-                CopyCC (Text, big136x)
+            IF result < 0 THEN
+                CopyCC (Text, oldPath)
             END
         END
     END;
-    IF r6 < 0 THEN
-        IF (Current = NFS) AND (r4 = 0) THEN
+    IF result < 0 THEN
+        IF (Current = NFS) AND (same = 0) THEN
             CopyCC (Text, Systems [Current].Selected^)
         ELSE
-            CopyCC (big136x, Systems [Current].Selected^);
+            CopyCC (oldPath, Systems [Current].Selected^);
             IF Current IN SystemSet {ADFS, WDFS} THEN
                 CopyCC (Text, Previous^)
             END
         END
     END;
-    RETURN r6
+    RETURN result
 END GoToDirectory;
 
 (* Makes the whole path of a file from the name that was given. Acorn: 0866E *)
 PROCEDURE MakePath (name : ARRAY OF CHAR; VAR path : ARRAY OF CHAR; VAR hadExtension : BOOLEAN);
 VAR
-    r7 : CHAR;
-    big164 : FullName;
-    unused12 : CARDINAL;
-    v16 : CARDINAL;
-    unused20 : CARDINAL;
-    unused24 : CARDINAL;
+    first : CHAR;
+    whole : FullName;
+    unused : CARDINAL;
+    dot : CARDINAL;
+    unused2 : CARDINAL;
+    unused3 : CARDINAL;
 
     (* Changes "dir.name-ext" to the file that it stands for. Acorn: 0842F *)
     PROCEDURE ReplaceExtension (VAR path : ARRAY OF CHAR);
     VAR
             length : CARDINAL;
-            v8 : CARDINAL;
-            buffer : ARRAY [0..50] OF CHAR;
-            big32 : ARRAY [0..30] OF CHAR;
-            big32x : ARRAY [0..30] OF CHAR;
-            big32xx : ARRAY [0..30] OF CHAR;
-            big4 : ARRAY [0..3] OF CHAR;
-            big164 : ARRAY [0..163] OF CHAR;
+            valueLength : CARDINAL;
+            name : ARRAY [0..50] OF CHAR;
+            value : ARRAY [0..30] OF CHAR;
+            prefix : ARRAY [0..30] OF CHAR;
+            suffix : ARRAY [0..30] OF CHAR;
+            extension : ARRAY [0..3] OF CHAR;
+            leaf : ARRAY [0..163] OF CHAR;
             unused : CARDINAL;
     BEGIN
             length := LengthC (path) + 1;
@@ -716,27 +716,27 @@ VAR
                 DEC (length)
             UNTIL (length = 0) OR (path [length] = "-");
             IF (path [length] = "-") AND PanosNames THEN
-                ExtractCC (path, length + 1, LengthC (path), big4);
-                hadExtension := big4 [0] # 0C;
+                ExtractCC (path, length + 1, LengthC (path), extension);
+                hadExtension := extension [0] # 0C;
                 IF (Current = DFS) OR AllLikeDFS THEN
-                    ConcatCC ("File$", SystemPart, buffer);
-                    ConcatCC (buffer, ":-", buffer);
-                    ConcatCC (buffer, big4, buffer);
-                    IF GetGlobalString (big32, v8, buffer) < 0 THEN
-                        ConcatCC ("File$-", big4, buffer);
-                        IF GetGlobalString (big32, v8, buffer) < 0 THEN
+                    ConcatCC ("File$", SystemPart, name);
+                    ConcatCC (name, ":-", name);
+                    ConcatCC (name, extension, name);
+                    IF GetGlobalString (value, valueLength, name) < 0 THEN
+                        ConcatCC ("File$-", extension, name);
+                        IF GetGlobalString (value, valueLength, name) < 0 THEN
                             hadExtension := FALSE;
                             RETURN
                         END
                     END;
-                    SplitAtChar ("-", FALSE, big32, big32x, big32xx)
+                    SplitAtChar ("-", FALSE, value, prefix, suffix)
                 ELSE
-                    big32xx [0] := 0C;
-                    IF big4 [0] # 0C THEN
-                        ConcatCC (Underline, big4, big32x);
-                        ConcatCC (big32x, Dot, big32x)
+                    suffix [0] := 0C;
+                    IF extension [0] # 0C THEN
+                        ConcatCC (Underline, extension, prefix);
+                        ConcatCC (prefix, Dot, prefix)
                     ELSE
-                        big32x [0] := 0C
+                        prefix [0] := 0C
                     END
                 END;
                 path [length] := 0C
@@ -750,67 +750,67 @@ VAR
             UNTIL (length = 0) OR (path [length] = ".");
             IF path [length] = "." THEN
                 INC (length);
-                ExtractCC (path, length, LengthC (path), big164)
+                ExtractCC (path, length, LengthC (path), leaf)
             ELSE
-                CopyCC (path, big164)
+                CopyCC (path, leaf)
             END;
             path [length] := 0C;
-            ConcatCC (path, big32x, path);
-            ConcatCC (path, big164, path);
-            IF big32xx [0] # 0C THEN
-                ConcatCC (path, big32xx, path)
+            ConcatCC (path, prefix, path);
+            ConcatCC (path, leaf, path);
+            IF suffix [0] # 0C THEN
+                ConcatCC (path, suffix, path)
             END
     END ReplaceExtension;
 
 BEGIN
     CopyCC (name, path);
     ReplaceExtension (path);
-    r7 := path [0];
-    IF r7 = "$" THEN
+    first := path [0];
+    IF first = "$" THEN
         IF Systems [Current].Default^ [0] = "&" THEN
-            GetRoot (big164)
+            GetRoot (whole)
         ELSE
-            v16 := 0;
-            IF FindC (Systems [Current].Default^, ".", v16) THEN
+            dot := 0;
+            IF FindC (Systems [Current].Default^, ".", dot) THEN
             END;
-            ExtractCC (Systems [Current].Default^, 0, v16, big164)
+            ExtractCC (Systems [Current].Default^, 0, dot, whole)
         END;
-        ConcatCC (big164, Dot, big164);
-        ConcatCC (big164, path, path)
-    ELSIF r7 = "@" THEN
+        ConcatCC (whole, Dot, whole);
+        ConcatCC (whole, path, path)
+    ELSIF first = "@" THEN
         ExtractCC (path, 1, LengthC (path), path);
         ConcatCC (Systems [Current].Default^, path, path)
-    ELSIF r7 = "&" THEN
-        GetRoot (big164);
-        ConcatCC (big164, Dot, big164);
+    ELSIF first = "&" THEN
+        GetRoot (whole);
+        ConcatCC (whole, Dot, whole);
         IF Current # NFS THEN
             path [0] := "$"
         END;
-        ConcatCC (big164, path, path)
-    ELSIF r7 = ":" THEN
-        r7 := path [1];
-        IF (Current # NFS) AND OneDrive AND ((r7 = "1") OR (r7 = "3") OR (r7 = "5")) THEN
+        ConcatCC (whole, path, path)
+    ELSIF first = ":" THEN
+        first := path [1];
+        IF (Current # NFS) AND OneDrive AND ((first = "1") OR (first = "3") OR (first = "5")) THEN
             DEC (path [1])
         END;
-        v16 := 0;
-        IF FindC (path, ".", v16) THEN
-            IF path [v16 + 1] = "&" THEN
+        dot := 0;
+        IF FindC (path, ".", dot) THEN
+            IF path [dot + 1] = "&" THEN
                 IF Current # NFS THEN
-                    path [v16 + 1] := "$"
+                    path [dot + 1] := "$"
                 END
-            ELSIF path [v16 + 1] = "$" THEN
+            ELSIF path [dot + 1] = "$" THEN
             ELSE
-                ExtractCC (path, v16, LengthC (path), big164);
-                path [v16] := 0C;
+                ExtractCC (path, dot, LengthC (path), whole);
+                path [dot] := 0C;
                 ConcatCC (path, ".$", path);
-                ConcatCC (path, big164, path)
+                ConcatCC (path, whole, path)
             END
         ELSE
             ConcatCC (path, ".$", path)
         END
     ELSIF LengthC (path) # 0 THEN
-        ConcatCC (Systems [Current].Default^, Dot, big164);
-        ConcatCC (big164, path, path)
+        ConcatCC (Systems [Current].Default^, Dot, whole);
+        ConcatCC (whole, path, path)
     ELSE
         CopyCC (Systems [Current].Default^, path)
     END;
@@ -821,52 +821,52 @@ END MakePath;
 PROCEDURE SplitLeaf (VAR path, leaf : ARRAY OF CHAR);
 VAR
     i : CARDINAL;
-    r6 : CARDINAL;
+    start : CARDINAL;
     j : CARDINAL;
-    v16 : CARDINAL;
+    place : CARDINAL;
 BEGIN
-    r6 := 0;
-    v16 := 0;
-    WHILE FindC (path, ".", v16) DO
-        INC (v16);
-        r6 := v16
+    start := 0;
+    place := 0;
+    WHILE FindC (path, ".", place) DO
+        INC (place);
+        start := place
     END;
     j := 0;
-    FOR i := r6 TO v16 DO
+    FOR i := start TO place DO
         leaf [j] := path [i];
         INC (j)
     END;
-    path [r6 - 1] := 0C
+    path [start - 1] := 0C
 END SplitLeaf;
 
 (* Acorn: 08954 *)
 PROCEDURE DeleteIfEmpty (directory : ARRAY OF CHAR);
 VAR
-    big16 : LeafName;
+    leaf : LeafName;
     result : INTEGER;
-    big8 : FileHandle;
+    file : FileHandle;
     block : OSFileArray;
-    big12 : TransferBlock;
+    transfer : TransferBlock;
     buffer : ARRAY [0..15] OF CHAR;
-    big164 : FullName;
+    whole : FullName;
 BEGIN
     IF Current # DFS THEN
-        big8.Number := Systems [Current].Number;
-        big8.Server := NIL;
-        big12 [2] := 0;
-        big12 [0] := ADR (buffer);
-        big12 [1] := 1;
-        result := Transfer (8, big8, big12);
-        IF big12 [1] = 1 THEN
-            CopyCC (directory, big164);
-            SplitLeaf (directory, big16);
+        file.Number := Systems [Current].Number;
+        file.Server := NIL;
+        transfer [2] := 0;
+        transfer [0] := ADR (buffer);
+        transfer [1] := 1;
+        result := Transfer (8, file, transfer);
+        IF transfer [1] = 1 THEN
+            CopyCC (directory, whole);
+            SplitLeaf (directory, leaf);
             IF GoToDirectory (directory, FALSE, FALSE) >= 0 THEN
-                IF (Current # NFS) AND EqualIgnoringCase (big164, Previous^) THEN
+                IF (Current # NFS) AND EqualIgnoringCase (whole, Previous^) THEN
                     CopyCC (Text, Previous^)
                 END;
                 block [3] := 0;
-                result := Catalogue (4, big16, block);
-                result := Catalogue (6, big16, block)
+                result := Catalogue (4, leaf, block);
+                result := Catalogue (6, leaf, block)
             END
         END
     END
@@ -877,10 +877,10 @@ PROCEDURE IsDFSDirectory (name : ARRAY OF CHAR) : BOOLEAN;
 VAR
     ch : CHAR;
     result : INTEGER;
-    big12 : TransferBlock;
+    transfer : TransferBlock;
     buffer : ARRAY [0..11] OF CHAR;
-    big8 : FileHandle;
-    r4 : INTEGER;
+    file : FileHandle;
+    answer : INTEGER;
 BEGIN
     IF Current # DFS THEN
         RETURN FALSE
@@ -902,14 +902,14 @@ BEGIN
         RETURN TRUE
     END;
     result := SelectDirectory (name);
-    big8.Number := 4;
-    big8.Server := NIL;
-    big12 [2] := 0;
-    big12 [0] := ADR (buffer [0]);
-    big12 [1] := 1;
-    r4 := Transfer (8, big8, big12);
+    file.Number := 4;
+    file.Server := NIL;
+    transfer [2] := 0;
+    transfer [0] := ADR (buffer [0]);
+    transfer [1] := 1;
+    answer := Transfer (8, file, transfer);
     result := SelectDirectory ("$ ");
-    IF (r4 >= 0) AND (big12 [1] # 1) THEN
+    IF (answer >= 0) AND (transfer [1] # 1) THEN
         RETURN TRUE
     END;
     RETURN FALSE
@@ -918,27 +918,27 @@ END IsDFSDirectory;
 (* With one drive, the other side of a disc (drives 1, 3 and 5) is not used. Acorn: 08B1B *)
 PROCEDURE UseOneDrive (one : BOOLEAN);
 VAR
-    r7 : FilingSystem;
+    system : FilingSystem;
 BEGIN
     IF one THEN
         OneDrive := TRUE;
-        r7 := DFS;
+        system := DFS;
         LOOP
-            IF Systems [r7].Default # NIL THEN
-                IF (Systems [r7].Default^ [0] = ":") AND (ORD (Systems [r7].Default^ [1]) MOD 2 #
+            IF Systems [system].Default # NIL THEN
+                IF (Systems [system].Default^ [0] = ":") AND (ORD (Systems [system].Default^ [1]) MOD 2 #
                     0) THEN
-                    DEC (Systems [r7].Default^ [1]);
-                    Systems [r7].Default^ [2] := ".";
-                    Systems [r7].Default^ [3] := "$";
-                    Systems [r7].Default^ [4] := 0C
+                    DEC (Systems [system].Default^ [1]);
+                    Systems [system].Default^ [2] := ".";
+                    Systems [system].Default^ [3] := "$";
+                    Systems [system].Default^ [4] := 0C
                 END;
-                IF (Systems [r7].Selected^ [0] = ":") AND (ORD (Systems [r7].Selected^ [1]) MOD 2
+                IF (Systems [system].Selected^ [0] = ":") AND (ORD (Systems [system].Selected^ [1]) MOD 2
                     # 0) THEN
-                    CopyCC (Text, Systems [r7].Selected^)
+                    CopyCC (Text, Systems [system].Selected^)
                 END
             END;
-            IF r7 = DFS THEN
-                r7 := ADFS
+            IF system = DFS THEN
+                system := ADFS
             ELSE
                 EXIT
             END
@@ -952,36 +952,36 @@ END UseOneDrive;
 PROCEDURE HostDriver (operation : DeviceOperation; name, data : ARRAY OF CHAR;
                       interface : DevInterfaceP) : INTEGER;
 VAR
-    r6 : INTEGER;
-    v8 : INTEGER;
-    big16 : OSFileArray;
-    big8 : TimeStamp;
-    r5 : CARDINAL;
-    v24 : BOOLEAN;
-    v28 : BOOLEAN;
-    big16x : LeafName;
-    big164 : FullName;
-    v40 : CARDINAL;
-    r4 : ServerPtr;
-    big8x : FileHandle;
-    big32 : ARRAY [0..30] OF CHAR;
-    v56 : FilingSystem;
-    v60 : CARDINAL;
-    v64 : CARDINAL;
-    unused68 : CARDINAL;
-    v72 : PathRelation;
+    result : INTEGER;
+    ignored : INTEGER;
+    block : OSFileArray;
+    stamp : TimeStamp;
+    i : CARDINAL;
+    writing : BOOLEAN;
+    ofExtension : BOOLEAN;
+    leaf : LeafName;
+    path : FullName;
+    place : CARDINAL;
+    oldServer : ServerPtr;
+    file : FileHandle;
+    station : ARRAY [0..30] OF CHAR;
+    system : FilingSystem;
+    size : CARDINAL;
+    difference : CARDINAL;
+    unused : CARDINAL;
+    relation : PathRelation;
 
     (* Acorn: 08BDC *)
     PROCEDURE FullServerName (server : ServerPtr; VAR name : ARRAY OF CHAR);
     VAR
             result : INTEGER;
-            v8 : CARDINAL;
+            length : CARDINAL;
             buffer : ARRAY [0..21] OF CHAR;
     BEGIN
-            result := CardinalToString (name, v8, ORD (server^.Station [2]), 10);
+            result := CardinalToString (name, length, ORD (server^.Station [2]), 10);
             ConcatCC ("nfs#", name, name);
             ConcatCC (name, Dot, name);
-            result := CardinalToString (buffer, v8, ORD (server^.Station [1]), 10);
+            result := CardinalToString (buffer, length, ORD (server^.Station [1]), 10);
             ConcatCC (name, buffer, name);
             ConcatCC (name, CurrentServer^.Library, name);
             ConcatCC (name, Colon, name)
@@ -990,24 +990,24 @@ VAR
     (* Is there such a filing system in the BBC Micro? Acorn: 08C8B *)
     PROCEDURE IsPresent (file : FileHandle) : BOOLEAN;
     VAR
-            r7 : CARDINAL;
+            wanted : CARDINAL;
             result : INTEGER;
-            v12 : CARDINAL;
-            r5 : BOOLEAN;
-            r4 : CARDINAL;
+            number : CARDINAL;
+            present : BOOLEAN;
+            current : CARDINAL;
     BEGIN
-            r7 := file.Number MOD 256;
+            wanted := file.Number MOD 256;
             result := TKCALL (12, 0, 0);
-            r4 := REGISTER (1);
-            IF r4 = r7 THEN
-                r5 := TRUE
+            current := REGISTER (1);
+            IF current = wanted THEN
+                present := TRUE
             ELSE
-                result := TKCALL (6, 143, 18, r7);
+                result := TKCALL (6, 143, 18, wanted);
                 result := TKCALL (12, 0, 0);
-                v12 := REGISTER (1);
-                r5 := v12 = r7
+                number := REGISTER (1);
+                present := number = wanted
             END;
-            RETURN r5
+            RETURN present
     END IsPresent;
 
     (* Acorn: 08CFE *)
@@ -1035,97 +1035,97 @@ VAR
 BEGIN
     CopyCC (name, Device);
     CopyCC (data, Path);
-    v40 := 0;
-    IF FindC (name, "#", v40) THEN
-        ExtractCC (name, v40 + 1, LengthC (name), big32);
-        name [v40] := 0C;
-        v40 := 0;
-        IF FindC (big32, "/", v40) THEN
-            big32 [v40] := " "
+    place := 0;
+    IF FindC (name, "#", place) THEN
+        ExtractCC (name, place + 1, LengthC (name), station);
+        name [place] := 0C;
+        place := 0;
+        IF FindC (station, "/", place) THEN
+            station [place] := " "
         END
     ELSE
-        big32 [0] := 0C
+        station [0] := 0C
     END;
-    v56 := FindFilingSystem (name);
-    CopyCC (Systems [v56].Name, SystemPart);
-    big8x.Number := Systems [v56].Number;
-    big8x.Server := NIL;
+    system := FindFilingSystem (name);
+    CopyCC (Systems [system].Name, SystemPart);
+    file.Number := Systems [system].Number;
+    file.Server := NIL;
     IF operation = DevAdd THEN
-        Current := v56
+        Current := system
     ELSE
-        UseFilingSystem (big8x)
+        UseFilingSystem (file)
     END;
     IF Current = NFS THEN
         IF operation IN OperationSet {DevAdd, DevLogon} THEN
         ELSE
-            IF (big32 [0] = 0C) AND (operation = DevLogoff) THEN
-                CopyCC (data, big32)
+            IF (station [0] = 0C) AND (operation = DevLogoff) THEN
+                CopyCC (data, station)
             END;
-            r4 := CurrentServer;
-            r6 := FindServer (big32, CurrentServer);
-            IF r6 < 0 THEN
-                RETURN r6
+            oldServer := CurrentServer;
+            result := FindServer (station, CurrentServer);
+            IF result < 0 THEN
+                RETURN result
             END;
-            IF r4 # CurrentServer THEN
-                SaveServer (r4);
+            IF oldServer # CurrentServer THEN
+                SaveServer (oldServer);
                 UseServer (CurrentServer)
             END
         END
-    ELSIF big32 [0] # 0C THEN
+    ELSIF station [0] # 0C THEN
         RETURN FileErrorAbout (BadFSName, Device)
     END;
-    r6 := 0;
+    result := 0;
     IF (operation = DevReadDirectoryNames) AND (Current = DFS) THEN
-        MakePath (data, big164, v28);
-        r6 := ReadNames (interface^.DirContents, big164)
+        MakePath (data, path, ofExtension);
+        result := ReadNames (interface^.DirContents, path)
     ELSE
-        big16x [0] := 0C;
+        leaf [0] := 0C;
         IF operation IN OperationSet {DevAdd, DevRemove, DevRename, DevReadDirectory,
             DevCapabilities, DevFullPathName, DevLogon, DevLogoff} THEN
         ELSE
-            MakePath (data, big164, v28);
+            MakePath (data, path, ofExtension);
             CASE operation OF
                 DevReadDirectoryNames :
                     IF Current IN SystemSet {ADFS, WDFS} THEN
-                        SplitLeaf (big164, big16x)
+                        SplitLeaf (path, leaf)
                     END
             |   DevDelete :
-                    IF (Current IN SystemSet {ADFS, WDFS}) AND EqualIgnoringCase (big164,
+                    IF (Current IN SystemSet {ADFS, WDFS}) AND EqualIgnoringCase (path,
                         Previous^) THEN
                         CopyCC (Text, Previous^)
                     END;
-                    v40 := ComparePaths (big164, Systems [Current].Default^, v72, v64);
-                    IF v72 # Elsewhere THEN
+                    place := ComparePaths (path, Systems [Current].Default^, relation, difference);
+                    IF relation # Elsewhere THEN
                         RETURN FileError (38)
                     END;
-                    SplitLeaf (big164, big16x)
+                    SplitLeaf (path, leaf)
             |   DevSelectDirectory :
             ELSE
-                SplitLeaf (big164, big16x)
+                SplitLeaf (path, leaf)
             END;
-            v24 := (operation IN OperationSet {DevSaveFile, DevCreateFile}) OR (operation =
+            writing := (operation IN OperationSet {DevSaveFile, DevCreateFile}) OR (operation =
                 DevOpen) AND (interface^.Mode = OpenOut);
-            r6 := GoToDirectory (big164, v24, v28);
-            IF r6 < 0 THEN
-                RETURN r6
+            result := GoToDirectory (path, writing, ofExtension);
+            IF result < 0 THEN
+                RETURN result
             END
         END;
         CASE operation OF
             DevAdd :
-                IF NOT IsPresent (big8x) THEN
-                    r6 := FileErrorAbout (BadFSName, Device)
+                IF NOT IsPresent (file) THEN
+                    result := FileErrorAbout (BadFSName, Device)
                 ELSE
                     IF Systems [Current].Default # NIL THEN
                         RETURN 0
                     END;
                     IF Current = DFS THEN
-                        v60 := 7
+                        size := 7
                     ELSE
-                        v60 := 134
+                        size := 134
                     END;
                     WITH Systems [Current] DO
-                        Allocate (Default, v60 * 2);
-                        Selected := PathPtr (CARDINAL (Default) + v60);
+                        Allocate (Default, size * 2);
+                        Selected := PathPtr (CARDINAL (Default) + size);
                         CopyCC (Text, Selected^);
                         CopyCC (Ampersand, Default^)
                     END;
@@ -1134,9 +1134,9 @@ BEGIN
                         CopyCC (Text, Previous^)
                     ELSIF Current = NFS THEN
                         Allocate (Spare [1], 936);
-                        FOR r5 := 1 TO 3 DO
-                            Spare [r5] := ServerPtr ((r5 - 1) * 312 + CARDINAL (Spare [1]));
-                            Spare [r5]^.Selected [0] := 0C
+                        FOR i := 1 TO 3 DO
+                            Spare [i] := ServerPtr ((i - 1) * 312 + CARDINAL (Spare [1]));
+                            Spare [i]^.Selected [0] := 0C
                         END;
                         IF HasEconet () THEN
                             FindOwnNetwork;
@@ -1146,14 +1146,14 @@ BEGIN
                             END
                         END
                     END;
-                    v8 := SetDirectory ()
+                    ignored := SetDirectory ()
                 END
         |   DevRemove :
                 IF SystemPart [0] # 0C THEN
-                    r6 := GoToDirectory (Systems [Current].Default^, FALSE, FALSE);
-                    big8x.Number := Systems [DefaultSystem].Number;
-                    big8x.Server := DefaultServer;
-                    UseFilingSystem (big8x)
+                    result := GoToDirectory (Systems [Current].Default^, FALSE, FALSE);
+                    file.Number := Systems [DefaultSystem].Number;
+                    file.Server := DefaultServer;
+                    UseFilingSystem (file)
                 END
         |   DevCapabilities :
                 WITH interface^.Capabilities DO
@@ -1169,72 +1169,72 @@ BEGIN
                 END
         |   DevReadDirectory :
                 IF (DefaultSystem = NFS) AND (DefaultServer # NIL) THEN
-                    FullServerName (DefaultServer, big164)
+                    FullServerName (DefaultServer, path)
                 ELSE
-                    ConcatCC (name, Colon, big164)
+                    ConcatCC (name, Colon, path)
                 END;
-                ConcatCC (big164, Systems [Current].Default^, big164);
-                r6 := GiveName (big164, interface^.DirName)
+                ConcatCC (path, Systems [Current].Default^, path);
+                result := GiveName (path, interface^.DirName)
         |   DevGetInformation :
                 WITH interface^.Information DO
-                    r6 := GetCatalogue (big16, TimeStamp, big16x);
-                    IF r6 >= 0 THEN
-                        Type := CARDINAL (r6);
-                        LoadAddress := big16 [0];
-                        ExecAddress := big16 [1];
-                        Size := big16 [2];
-                        Access := BITSET (big16 [3])
+                    result := GetCatalogue (block, TimeStamp, leaf);
+                    IF result >= 0 THEN
+                        Type := CARDINAL (result);
+                        LoadAddress := block [0];
+                        ExecAddress := block [1];
+                        Size := block [2];
+                        Access := BITSET (block [3])
                     END
                 END
         |   DevSetInformation :
                 WITH interface^.Information DO
-                    big16 [0] := CARDINAL (LoadAddress);
-                    big16 [1] := CARDINAL (ExecAddress);
-                    big16 [2] := CARDINAL (Size);
-                    big16 [3] := CARDINAL (Access);
-                    r6 := SetCatalogue (big16x, big16, TimeStamp)
+                    block [0] := CARDINAL (LoadAddress);
+                    block [1] := CARDINAL (ExecAddress);
+                    block [2] := CARDINAL (Size);
+                    block [3] := CARDINAL (Access);
+                    result := SetCatalogue (leaf, block, TimeStamp)
                 END
         |   DevCreateFile :
-                r6 := GetCatalogue (big16, big8, big16x);
-                IF (r6 = 1) OR (r6 = 2) AND NOT v28 AND IsDFSDirectory (big16x) THEN
-                    r6 := NamedError (FileAlreadyExists)
+                result := GetCatalogue (block, stamp, leaf);
+                IF (result = 1) OR (result = 2) AND NOT ofExtension AND IsDFSDirectory (leaf) THEN
+                    result := NamedError (FileAlreadyExists)
                 ELSE
-                    r6 := BinaryTime (big8);
-                    IF r6 < 0 THEN
+                    result := BinaryTime (stamp);
+                    IF result < 0 THEN
                     ELSE
-                        AddressesOfStamp (big16 [0], big16 [1], big8)
+                        AddressesOfStamp (block [0], block [1], stamp)
                     END;
-                    IF r6 < 0 THEN
-                        big16 [0] := 0;
-                        big16 [1] := 0
+                    IF result < 0 THEN
+                        block [0] := 0;
+                        block [1] := 0
                     END;
-                    big16 [2] := 0;
-                    big16 [3] := interface^.FileSize;
-                    r6 := Catalogue (0, big16x, big16)
+                    block [2] := 0;
+                    block [3] := interface^.FileSize;
+                    result := Catalogue (0, leaf, block)
                 END
         |   DevCreateDirectory :
                 IF Current # DFS THEN
-                    ConcatCC ("cdir ", big16x, big164);
-                    r6 := CallCLI (big164)
+                    ConcatCC ("cdir ", leaf, path);
+                    result := CallCLI (path)
                 ELSE
-                    r6 := FileError (31)
+                    result := FileError (31)
                 END
         |   DevSaveFile :
-                v8 := BinaryTime (big8);
-                AddressesOfStamp (big16 [0], big16 [1], big8);
-                big16 [2] := CARDINAL (interface^.Buffer.Data);
-                big16 [3] := CARDINAL (interface^.Buffer.Data) + interface^.Buffer.Length;
-                r6 := Catalogue (0, big16x, big16)
+                ignored := BinaryTime (stamp);
+                AddressesOfStamp (block [0], block [1], stamp);
+                block [2] := CARDINAL (interface^.Buffer.Data);
+                block [3] := CARDINAL (interface^.Buffer.Data) + interface^.Buffer.Length;
+                result := Catalogue (0, leaf, block)
         |   DevDelete :
-                r6 := Catalogue (6, big16x, big16);
-                IF (r6 >= 0) AND v28 THEN
-                    DeleteIfEmpty (big164)
+                result := Catalogue (6, leaf, block);
+                IF (result >= 0) AND ofExtension THEN
+                    DeleteIfEmpty (path)
                 END
         |   DevLoadFile :
-                r6 := LoadTheFile (big16x, interface^.Buffer.Length, CARDINAL
+                result := LoadTheFile (leaf, interface^.Buffer.Length, CARDINAL
                     (interface^.Buffer.Data))
         |   DevOpen :
-                r6 := OpenStream (interface^.Mode, big16x, interface^.StreamRef)
+                result := OpenStream (interface^.Mode, leaf, interface^.StreamRef)
         |   DevSelectDirectory :
                 DefaultSystem := Current;
                 IF Current = NFS THEN
@@ -1242,57 +1242,57 @@ BEGIN
                 END;
                 CopyCC (Systems [Current].Selected^, Systems [Current].Default^)
         |   DevFullPathName :
-                MakePath (data, big164, v28);
+                MakePath (data, path, ofExtension);
                 IF (Current = NFS) AND (CurrentServer # NIL) THEN
-                    FullServerName (CurrentServer, big32);
-                    ConcatCC (big32, big164, big164)
+                    FullServerName (CurrentServer, station);
+                    ConcatCC (station, path, path)
                 ELSE
-                    ConcatCC (Colon, big164, big164);
-                    ConcatCC (SystemPart, big164, big164)
+                    ConcatCC (Colon, path, path);
+                    ConcatCC (SystemPart, path, path)
                 END;
-                r6 := GiveName (big164, interface^.PhysicalName)
+                result := GiveName (path, interface^.PhysicalName)
         |   DevRename :
-                r6 := Rename (data, interface^.NewName.Data^)
+                result := Rename (data, interface^.NewName.Data^)
         |   DevReadDirectoryNames :
-                r6 := ReadNames (interface^.DirContents, big16x)
+                result := ReadNames (interface^.DirContents, leaf)
         |   DevLogon :
                 IF Current = NFS THEN
-                    ConcatCC (big32, "  ", big164);
-                    ConcatCC (big164, data, big164);
-                    ConcatCC ("i am ", big164, big164);
+                    ConcatCC (station, "  ", path);
+                    ConcatCC (path, data, path);
+                    ConcatCC ("i am ", path, path);
                     SaveServer (CurrentServer);
-                    r4 := CurrentServer;
-                    r6 := CallCLI (big164);
-                    IF r6 < 0 THEN
-                        ConcatCC ("i am ", data, big164);
-                        r6 := CallCLI (big164)
+                    oldServer := CurrentServer;
+                    result := CallCLI (path);
+                    IF result < 0 THEN
+                        ConcatCC ("i am ", data, path);
+                        result := CallCLI (path)
                     END;
-                    IF r6 >= 0 THEN
-                        r6 := SetDirectory ();
-                        IF r6 >= 0 THEN
+                    IF result >= 0 THEN
+                        result := SetDirectory ();
+                        IF result >= 0 THEN
                             SaveServer (CurrentServer);
-                            UseServer (r4);
-                            IF r4 # NIL THEN
-                                CurrentServer := r4
+                            UseServer (oldServer);
+                            IF oldServer # NIL THEN
+                                CurrentServer := oldServer
                             END
                         END
                     END
                 END
         |   DevLogoff :
                 IF Current IN SystemSet {NFS, ADFS, WDFS} THEN
-                    r6 := CallCLI ("bye");
-                    IF r6 >= 0 THEN
+                    result := CallCLI ("bye");
+                    IF result >= 0 THEN
                         CopyCC (Ampersand, Systems [Current].Selected^);
                         CopyCC (Ampersand, Systems [Current].Default^);
                         IF (Current = NFS) AND (CurrentServer # NIL) THEN
                             IF CurrentServer = Servers THEN
                                 Servers := CurrentServer^.Next
                             ELSE
-                                r4 := Servers;
-                                WHILE r4^.Next # CurrentServer DO
-                                    r4 := r4^.Next
+                                oldServer := Servers;
+                                WHILE oldServer^.Next # CurrentServer DO
+                                    oldServer := oldServer^.Next
                                 END;
-                                r4^.Next := CurrentServer^.Next
+                                oldServer^.Next := CurrentServer^.Next
                             END;
                             DefaultServer := Servers;
                             UseServer (DefaultServer);
@@ -1302,10 +1302,10 @@ BEGIN
                     END
                 END
         ELSE
-            r6 := IOError (IllegalOperation)
+            result := IOError (IllegalOperation)
         END
     END;
-    RETURN r6
+    RETURN result
 END HostDriver;
 
 (* Makes a time from the date that the Econet file server keeps. Acorn: 09641 *)
@@ -1320,10 +1320,10 @@ END StampOfDate;
 PROCEDURE GetCatalogue (VAR block : OSFileArray; VAR stamp : TimeStamp; name : ARRAY OF CHAR) :
     INTEGER;
 VAR
-    r7 : BOOLEAN;
+    stamped : BOOLEAN;
     result : INTEGER;
 BEGIN
-    r7 := FALSE;
+    stamped := FALSE;
     result := Catalogue (5, name, block);
     IF result < 0 THEN
         RETURN result
@@ -1336,14 +1336,14 @@ BEGIN
             Insert (stamp.LS, 6, 23, Extract (block [1], 0, 17));
             block [0] := 0FFFFFF00H + stamp.MS;
             block [1] := stamp.LS;
-            r7 := TRUE
+            stamped := TRUE
         END
     ELSIF block [0] DIV 256 = 0FFFFFFH THEN
         stamp.MS := block [0] MOD 256;
         stamp.LS := block [1];
-        r7 := TRUE
+        stamped := TRUE
     END;
-    IF r7 AND ValidTimeStamp (stamp) THEN
+    IF stamped AND ValidTimeStamp (stamp) THEN
     ELSIF (Current = NFS) AND (StampOfDate (stamp, block [3]) >= 0) THEN
     ELSE
         stamp.MS := 0;
@@ -1356,8 +1356,8 @@ END GetCatalogue;
 PROCEDURE SetCatalogue (name : ARRAY OF CHAR; block : OSFileArray; stamp : TimeStamp) : INTEGER;
 VAR
     result : INTEGER;
-    big16 : OSFileArray;
-    big8 : TimeStamp;
+    copy : OSFileArray;
+    unused : TimeStamp;
 BEGIN
     IF (stamp.LS # 0) OR (stamp.MS # 0) THEN
         IF NOT ValidTimeStamp (stamp) THEN
@@ -1371,14 +1371,14 @@ BEGIN
             AddressesOfStamp (block [0], block [1], stamp)
         END
     END;
-    big16 := block;
-    result := Catalogue (2, name, big16);
+    copy := block;
+    result := Catalogue (2, name, copy);
     IF result >= 0 THEN
-        big16 := block;
-        result := Catalogue (3, name, big16);
+        copy := block;
+        result := Catalogue (3, name, copy);
         IF result >= 0 THEN
-            big16 := block;
-            result := Catalogue (4, name, big16)
+            copy := block;
+            result := Catalogue (4, name, copy)
         END
     END;
     RETURN result
@@ -1388,60 +1388,60 @@ END SetCatalogue;
 PROCEDURE LoadTheFile (name : ARRAY OF CHAR; length : CARDINAL; start : CARDINAL) : INTEGER;
 VAR
     result : INTEGER;
-    v8 : INTEGER;
-    v12 : CARDINAL;
-    v16 : CARDINAL;
-    v20 : CARDINAL;
-    v24 : CARDINAL;
-    r6 : CARDINAL;
-    r5 : CARDINAL;
+    ignored : INTEGER;
+    size : CARDINAL;
+    nameLength : CARDINAL;
+    address : CARDINAL;
+    handle : CARDINAL;
+    part : CARDINAL;
+    left : CARDINAL;
     block : OSFileArray;
 BEGIN
     result := Catalogue (5, name, block);
     IF result < 0 THEN
         RETURN result
     END;
-    v12 := block [2];
-    IF v12 > length THEN
+    size := block [2];
+    IF size > length THEN
         RETURN NamedError (FileTooLargeForBuffer)
     END;
-    IF (Current # NFS) OR (v12 <= 10240) THEN
+    IF (Current # NFS) OR (size <= 10240) THEN
     ELSE
-        v20 := ADR (name [0]);
-        v16 := LengthC (name);
-        result := TKCALL (11, 64, v20, v16);
-        v24 := REGISTER (1);
+        address := ADR (name [0]);
+        nameLength := LengthC (name);
+        result := TKCALL (11, 64, address, nameLength);
+        handle := REGISTER (1);
         IF result < 0 THEN
         ELSE
-            r5 := v12;
+            left := size;
             LOOP
                 IF EscapeSeen THEN
                     result := EscapeError;
                     EXIT
                 END;
-                r6 := r5;
-                IF r6 > 10240 THEN
-                    r6 := 10240
+                part := left;
+                IF part > 10240 THEN
+                    part := 10240
                 END;
                 Register [0] := 15;
                 Register [1] := 4;
-                Register [2] := v24;
+                Register [2] := handle;
                 Register [3] := start;
-                Register [4] := r6;
+                Register [4] := part;
                 TKCall;
                 result := INTEGER (Register [1]);
                 IF result < 0 THEN
                     result := NamedBBCError (result);
                     EXIT
                 ELSE
-                    INC (start, r6);
-                    DEC (r5, r6);
-                    IF r5 = 0 THEN
+                    INC (start, part);
+                    DEC (left, part);
+                    IF left = 0 THEN
                         EXIT
                     END
                 END
             END;
-            v8 := TKCALL (11, 0, v24);
+            ignored := TKCALL (11, 0, handle);
             RETURN result
         END
     END;
@@ -1454,7 +1454,7 @@ END LoadTheFile;
 PROCEDURE StampFile (name : ARRAY OF CHAR) : INTEGER;
 VAR
     block : OSFileArray;
-    v8 : CARDINAL;
+    execAddress : CARDINAL;
     stamp : TimeStamp;
     result : INTEGER;
 BEGIN
@@ -1462,12 +1462,12 @@ BEGIN
     IF result < 0 THEN
         RETURN result
     ELSE
-        AddressesOfStamp (block [0], v8, stamp);
+        AddressesOfStamp (block [0], execAddress, stamp);
         result := Catalogue (2, name, block);
         IF result < 0 THEN
             RETURN result
         END;
-        block [1] := v8;
+        block [1] := execAddress;
         RETURN Catalogue (3, name, block)
     END
 END StampFile;
@@ -1491,172 +1491,172 @@ END AddressesOfStamp;
 (* Opens a file and makes a stream for it. Acorn: 09AF3 *)
 PROCEDURE OpenStream (type : OpenType; name : ARRAY OF CHAR; stream : StreamBlockPtr) : INTEGER;
 VAR
-    big8 : FileHandle;
-    r6 : INTEGER;
-    r4 : CARDINAL;
-    big16 : OSFileArray;
-    v20 : CARDINAL;
+    file : FileHandle;
+    result : INTEGER;
+    size : CARDINAL;
+    block : OSFileArray;
+    extent : CARDINAL;
 
     (* Acorn: 09A58 *)
     PROCEDURE Open () : INTEGER;
     VAR
-            r7 : CARDINAL;
+            handle : CARDINAL;
             length : CARDINAL;
-            result : INTEGER;
-            r5 : INTEGER;
+            ignored : INTEGER;
+            answer : INTEGER;
     BEGIN
             length := LengthC (name);
             IF length = 0 THEN
                 RETURN FileError (12)
             END;
-            r5 := TKCALL (11, (ORD (type) + 1) * 64, ADR (name [0]), length);
-            r7 := INTEGER (REGISTER (1));
-            IF r5 < 0 THEN
-                r7 := NamedBBCError (r7)
+            answer := TKCALL (11, (ORD (type) + 1) * 64, ADR (name [0]), length);
+            handle := INTEGER (REGISTER (1));
+            IF answer < 0 THEN
+                handle := NamedBBCError (handle)
             ELSE
-                big8.Server := NIL;
+                file.Server := NIL;
                 IF Current = NFS THEN
-                    big8.Server := CurrentServer
+                    file.Server := CurrentServer
                 END;
-                big8.Number := CARDINAL (r7) * 256 + Systems [Current].Number;
+                file.Number := CARDINAL (handle) * 256 + Systems [Current].Number;
                 IF type = OpenOut THEN
-                    result := StampFile (name)
+                    ignored := StampFile (name)
                 END
             END;
-            RETURN r7
+            RETURN handle
     END Open;
 
 BEGIN
-    IF Catalogue (5, name, big16) = 2 THEN
+    IF Catalogue (5, name, block) = 2 THEN
         RETURN NamedError (NotAFile)
     END;
     CASE type OF
         OpenIn, OpenUpdate :
-            r6 := Open ()
+            result := Open ()
     |   OpenOut :
             IF Current = DFS THEN
-                r6 := Catalogue (6, name, big16)
+                result := Catalogue (6, name, block)
             END;
-            r6 := Open ()
+            result := Open ()
     ELSE
-        r6 := IOError (ImplementationFail)
+        result := IOError (ImplementationFail)
     END;
-    IF r6 >= 0 THEN
+    IF result >= 0 THEN
         WITH stream^ DO
             Proc := HostStream;
             OpenMode := type;
             Status := StreamStatus{};
-            File := big8
+            File := file
         END;
-        r6 := FileArguments (v20, 2, big8);
-        IF r6 < 0 THEN
+        result := FileArguments (extent, 2, file);
+        IF result < 0 THEN
         ELSE
-            r4 := v20;
-            IF (type = OpenIn) AND (r4 <= 2048) AND NewBuffer (stream, r4) THEN
-                r6 := LoadTheFile (name, stream^.Buffer.BufferSize, CARDINAL
+            size := extent;
+            IF (type = OpenIn) AND (size <= 2048) AND NewBuffer (stream, size) THEN
+                result := LoadTheFile (name, stream^.Buffer.BufferSize, CARDINAL
                     (stream^.Buffer.Data));
-                IF r6 < 0 THEN
+                IF result < 0 THEN
                     DisposeBuffer (stream)
                 END;
-                stream^.Buffer.ValidBytes := r4;
+                stream^.Buffer.ValidBytes := size;
                 stream^.Status := stream^.Status + StreamStatus{UserFlag}
             ELSIF NOT NewBuffer (stream, 512) THEN
-                r6 := IOError (NoWorkspace)
+                result := IOError (NoWorkspace)
             END
         END;
-        IF ((r6 < 0) OR (UserFlag IN stream^.Status)) AND (CloseFile (stream^.File) < 0) THEN
+        IF ((result < 0) OR (UserFlag IN stream^.Status)) AND (CloseFile (stream^.File) < 0) THEN
             Panic ("IO - Failed to close file")
         END
     END;
-    RETURN r6
+    RETURN result
 END OpenStream;
 
 (* Acorn: 09C11 *)
 PROCEDURE Rename (old, new : ARRAY OF CHAR) : INTEGER;
 VAR
     result : INTEGER;
-    r6 : CARDINAL;
-    r5 : CARDINAL;
-    v16 : CARDINAL;
-    big136 : PathName;
-    big136x : PathName;
-    big136xx : PathName;
-    big136xxx : PathName;
-    buffer : ARRAY [0..255] OF CHAR;
-    big4 : ARRAY [0..1] OF CHAR;
-    big4x : ARRAY [0..1] OF CHAR;
-    v48 : PathRelation;
-    v52 : CARDINAL;
-    v56 : BOOLEAN;
-    v60 : BOOLEAN;
+    same : CARDINAL;
+    lastDot : CARDINAL;
+    place : CARDINAL;
+    oldPath : PathName;
+    newPath : PathName;
+    oldEnd : PathName;
+    newEnd : PathName;
+    command : ARRAY [0..255] OF CHAR;
+    dollar : ARRAY [0..1] OF CHAR;
+    ampersand : ARRAY [0..1] OF CHAR;
+    relation : PathRelation;
+    difference : CARDINAL;
+    oldExtension : BOOLEAN;
+    newExtension : BOOLEAN;
     block : OSFileArray;
 BEGIN
-    MakePath (old, big136, v56);
-    MakePath (new, big136x, v60);
-    r6 := ComparePaths (big136, big136x, v48, v52);
-    IF r6 = 0 THEN
+    MakePath (old, oldPath, oldExtension);
+    MakePath (new, newPath, newExtension);
+    same := ComparePaths (oldPath, newPath, relation, difference);
+    IF same = 0 THEN
         RETURN FileError (13)
     END;
-    IF v48 = Inside THEN
+    IF relation = Inside THEN
         RETURN FileError (33)
     END;
-    IF (v48 = Elsewhere) AND (r6 = LengthC (big136x) + 1) THEN
+    IF (relation = Elsewhere) AND (same = LengthC (newPath) + 1) THEN
         RETURN NamedError (RenameAsDirectory)
     END;
-    ExtractCC (big136, r6, LengthC (big136), big136xx);
-    ExtractCC (big136x, r6, LengthC (big136x), big136xxx);
-    big4 [0] := "$";
-    big4 [1] := 0C;
-    big4x [0] := "&";
-    big4x [1] := 0C;
-    IF EqualIgnoringCase (big136xx, big4) OR EqualIgnoringCase (big136xx, big4x) OR
-        EqualIgnoringCase (big136xxx, big4) OR EqualIgnoringCase (big136xxx, big4x) THEN
+    ExtractCC (oldPath, same, LengthC (oldPath), oldEnd);
+    ExtractCC (newPath, same, LengthC (newPath), newEnd);
+    dollar [0] := "$";
+    dollar [1] := 0C;
+    ampersand [0] := "&";
+    ampersand [1] := 0C;
+    IF EqualIgnoringCase (oldEnd, dollar) OR EqualIgnoringCase (oldEnd, ampersand) OR
+        EqualIgnoringCase (newEnd, dollar) OR EqualIgnoringCase (newEnd, ampersand) THEN
         RETURN FileError (32)
     END;
-    ExtractCC (big136, 0, r6 - 1, buffer);
-    result := GoToDirectory (buffer, FALSE, FALSE);
+    ExtractCC (oldPath, 0, same - 1, command);
+    result := GoToDirectory (command, FALSE, FALSE);
     IF result < 0 THEN
         RETURN result
     END;
-    result := Catalogue (5, big136xx, block);
+    result := Catalogue (5, oldEnd, block);
     IF result < 0 THEN
         RETURN result
     ELSE
         IF result = 2 THEN
-            v16 := 0;
-            IF FindC (new, "-", v16) THEN
+            place := 0;
+            IF FindC (new, "-", place) THEN
                 RETURN FileErrorAbout (EmbeddedSpecialCharacter, new)
             END
         END;
-        r6 := ComparePaths (big136, Systems [Current].Default^, v48, v52);
-        IF v48 # Elsewhere THEN
+        same := ComparePaths (oldPath, Systems [Current].Default^, relation, difference);
+        IF relation # Elsewhere THEN
             RETURN FileError (37)
         END;
-        r6 := ComparePaths (big136, Systems [Current].Selected^, v48, v52);
-        IF v48 # Elsewhere THEN
+        same := ComparePaths (oldPath, Systems [Current].Selected^, relation, difference);
+        IF relation # Elsewhere THEN
             CopyCC (Text, Systems [Current].Selected^)
         END;
-        ConcatCC ("rename ", big136xx, buffer);
-        ConcatCC (buffer, "  ", buffer);
-        ConcatCC (buffer, big136xxx, buffer);
-        result := CallCLI (buffer);
-        IF (result < 0) AND v60 AND (Current # DFS) THEN
-            v16 := 0;
-            r5 := 0;
-            WHILE FindC (big136xxx, ".", v16) DO
-                r5 := v16;
-                INC (v16)
+        ConcatCC ("rename ", oldEnd, command);
+        ConcatCC (command, "  ", command);
+        ConcatCC (command, newEnd, command);
+        result := CallCLI (command);
+        IF (result < 0) AND newExtension AND (Current # DFS) THEN
+            place := 0;
+            lastDot := 0;
+            WHILE FindC (newEnd, ".", place) DO
+                lastDot := place;
+                INC (place)
             END;
-            ExtractCC (big136xxx, 0, r5, big136xxx);
-            ConcatCC ("cdir ", big136xxx, big136xxx);
-            IF CallCLI (big136xxx) >= 0 THEN
-                result := CallCLI (buffer)
+            ExtractCC (newEnd, 0, lastDot, newEnd);
+            ConcatCC ("cdir ", newEnd, newEnd);
+            IF CallCLI (newEnd) >= 0 THEN
+                result := CallCLI (command)
             END
         END;
-        IF (result >= 0) AND v56 AND (Current # DFS) THEN
-            SplitLeaf (big136, big136xx);
-            IF GoToDirectory (big136, FALSE, FALSE) >= 0 THEN
-                DeleteIfEmpty (big136)
+        IF (result >= 0) AND oldExtension AND (Current # DFS) THEN
+            SplitLeaf (oldPath, oldEnd);
+            IF GoToDirectory (oldPath, FALSE, FALSE) >= 0 THEN
+                DeleteIfEmpty (oldPath)
             END
         END;
         RETURN result
@@ -1666,27 +1666,27 @@ END Rename;
 (* Makes a list of all that is in a directory. Acorn: 0A60F *)
 PROCEDURE ReadNames (VAR entries : DirEntryPtr; path : ARRAY OF CHAR) : INTEGER;
 VAR
-    big12 : ARRAY [0..11] OF CHAR;
-    big12x : ARRAY [0..11] OF CHAR;
+    unused : ARRAY [0..11] OF CHAR;
+    unused2 : ARRAY [0..11] OF CHAR;
     result : INTEGER;
-    big8 : ARRAY [0..7] OF CHAR;
+    unused3 : ARRAY [0..7] OF CHAR;
 
     (* Acorn: 09F50 *)
     PROCEDURE AddEntry (VAR list : DirEntryPtr; name : ARRAY OF CHAR) : INTEGER;
     VAR
             result : INTEGER;
-            v8 : DirEntryPtr;
+            entry : DirEntryPtr;
     BEGIN
-            result := SystemAllocate (v8, 48);
+            result := SystemAllocate (entry, 48);
             IF result < 0 THEN
                 Insert (result, 20, 27, ORD (FileFacility));
                 RETURN result
             END;
-            WITH v8^ DO
+            WITH entry^ DO
                 Next := list;
                 CopyCC (name, Name)
             END;
-            list := v8;
+            list := entry;
             RETURN 0
     END AddEntry;
 
@@ -1694,55 +1694,55 @@ VAR
     PROCEDURE ReadADFS () : INTEGER;
     VAR
             result : INTEGER;
-            v8 : INTEGER;
-            v12 : INTEGER;
-            v16 : CARDINAL;
+            answer : INTEGER;
+            ignored : INTEGER;
+            count : CARDINAL;
             i : CARDINAL;
-            r5 : BITSET;
-            v28 : ADFSName;
-            v32 : VectorRef;
-            big8 : FileHandle;
-            big12 : TransferBlock;
+            access : BITSET;
+            name : ADFSName;
+            numbers : VectorRef;
+            file : FileHandle;
+            transfer : TransferBlock;
             ch : CHAR;
-            v48 : BOOLEAN;
+            isDirectory : BOOLEAN;
             buffer : ARRAY [0..3027] OF CHAR;
     BEGIN
-            v8 := TKCALL (11, 64, ADR (path [0]), LengthC (path));
+            answer := TKCALL (11, 64, ADR (path [0]), LengthC (path));
             result := INTEGER (REGISTER (1));
-            IF v8 < 0 THEN
+            IF answer < 0 THEN
                 RETURN NamedBBCError (result)
             END;
-            big8.Server := NIL;
-            big8.Number := result * 256 + 8;
-            big12 [0] := ADR (buffer);
-            big12 [1] := 3000;
-            big12 [2] := 0;
-            v12 := Transfer (3, big8, big12);
-            v12 := CloseFile (big8);
-            v16 := 1;
-            v28 := ADFSName (ADR (buffer) + 5);
-            WHILE v28^ [0] # 0C DO
-                r5 := BITSET {};
-                v48 := FALSE;
+            file.Server := NIL;
+            file.Number := result * 256 + 8;
+            transfer [0] := ADR (buffer);
+            transfer [1] := 3000;
+            transfer [2] := 0;
+            ignored := Transfer (3, file, transfer);
+            ignored := CloseFile (file);
+            count := 1;
+            name := ADFSName (ADR (buffer) + 5);
+            WHILE name^ [0] # 0C DO
+                access := BITSET {};
+                isDirectory := FALSE;
                 i := 0;
                 LOOP
-                    ch := v28^ [i];
+                    ch := name^ [i];
                     IF 7 IN BITSET (ORD (ch)) THEN
                         IF i <= 3 THEN CASE i OF
                             3 :
-                                v48 := TRUE
+                                isDirectory := TRUE
                         |   2 :
-                                r5 := r5 + BITSET {3, 7}
+                                access := access + BITSET {3, 7}
                         |   1 :
-                                r5 := r5 + BITSET {1, 5}
+                                access := access + BITSET {1, 5}
                         |   0 :
-                                r5 := r5 + BITSET {0, 4}
+                                access := access + BITSET {0, 4}
                         END END;
                         DEC (ch, 128);
-                        v28^ [i] := ch
+                        name^ [i] := ch
                     END;
                     IF (ch = 15C) OR (ch = " ") THEN
-                        v28^ [i] := 0C;
+                        name^ [i] := 0C;
                         IF i >= 3 THEN
                             EXIT
                         END
@@ -1752,17 +1752,17 @@ VAR
                         EXIT
                     END
                 END;
-                result := AddEntry (entries, v28^);
+                result := AddEntry (entries, name^);
                 IF result < 0 THEN
                     RETURN result
                 END;
-                v32 := VectorRef (CARDINAL (v28) + 10);
+                numbers := VectorRef (CARDINAL (name) + 10);
                 WITH entries^.Info DO
-                    dir := v48;
-                    params [0] := v32^ [0];
-                    params [1] := v32^ [1];
-                    params [2] := v32^ [2];
-                    params [3] := CARDINAL (r5);
+                    dir := isDirectory;
+                    params [0] := numbers^ [0];
+                    params [1] := numbers^ [1];
+                    params [2] := numbers^ [2];
+                    params [3] := CARDINAL (access);
                     IF (0FFFFFF00H < params [0]) AND (params [0] < 0FFFFFFFFH) THEN
                         stamp.MS := params [0] MOD 256;
                         stamp.LS := params [1]
@@ -1771,8 +1771,8 @@ VAR
                         stamp.LS := 0
                     END
                 END;
-                v28 := ADFSName (CARDINAL (v28) + 26);
-                INC (v16)
+                name := ADFSName (CARDINAL (name) + 26);
+                INC (count)
             END;
             RETURN 0
     END ReadADFS;
@@ -1783,67 +1783,67 @@ VAR
             i : CARDINAL;
             j : CARDINAL;
             length : CARDINAL;
-            v20 : CARDINAL;
-            v24 : CARDINAL;
+            mixed : CARDINAL;
+            access : CARDINAL;
             ch : CHAR;
-            v32 : CHAR;
-            v36 : CHAR;
-            v40 : CARDINAL;
-            v44 : BOOLEAN;
-            v48 : LetterPtr;
-            v52 : LetterPtr;
-            buffer : ARRAY [0..1] OF CHAR;
-            big512 : DFSCatalogue;
+            letter : CHAR;
+            capital : CHAR;
+            seventh : CARDINAL;
+            found : BOOLEAN;
+            directory : LetterPtr;
+            directories : LetterPtr;
+            name : ARRAY [0..1] OF CHAR;
+            catalogue : DFSCatalogue;
             result : INTEGER;
     BEGIN
-            result := MoveSectors (FALSE, ORD (path [1]) - 48, 0, 2, ADR (big512));
+            result := MoveSectors (FALSE, ORD (path [1]) - 48, 0, 2, ADR (catalogue));
             IF result < 0 THEN
                 RETURN result
             END;
-            v52 := NIL;
+            directories := NIL;
             length := LengthC (path);
             ch := CapitalCh (path [length - 1]);
             i := 1;
-            WHILE (i <= 31) AND (big512 [0].Files [i] [0] # 0C) AND (result >= 0) DO
-                v40 := ORD (big512 [0].Files [i] [7]);
-                v32 := CHAR (CARDINAL (BITSET (v40) * {0..6}));
-                v36 := CapitalCh (v32);
-                IF v36 = ch THEN
-                    IF 7 IN BITSET (v40) THEN
-                        v24 := 11
+            WHILE (i <= 31) AND (catalogue [0].Files [i] [0] # 0C) AND (result >= 0) DO
+                seventh := ORD (catalogue [0].Files [i] [7]);
+                letter := CHAR (CARDINAL (BITSET (seventh) * {0..6}));
+                capital := CapitalCh (letter);
+                IF capital = ch THEN
+                    IF 7 IN BITSET (seventh) THEN
+                        access := 11
                     ELSE
-                        v24 := 3
+                        access := 3
                     END;
                     j := 6;
-                    WHILE big512 [0].Files [i] [j] = " " DO
+                    WHILE catalogue [0].Files [i] [j] = " " DO
                         DEC (j)
                     END;
-                    big512 [0].Files [i] [j + 1] := 0C;
-                    result := AddEntry (entries, big512 [0].Files [i]);
+                    catalogue [0].Files [i] [j + 1] := 0C;
+                    result := AddEntry (entries, catalogue [0].Files [i]);
                     IF result >= 0 THEN
                         WITH entries^.Info DO
                             dir := FALSE;
-                            v20 := ORD (big512 [1].Files [i] [Mixed]);
-                            params [0] := ORD (big512 [1].Files [i] [LoadHigh]) * 256 + CARDINAL
-                                (BITSET (v20) * {2, 3}) * 4000H + ORD (big512 [1].Files [i]
+                            mixed := ORD (catalogue [1].Files [i] [Mixed]);
+                            params [0] := ORD (catalogue [1].Files [i] [LoadHigh]) * 256 + CARDINAL
+                                (BITSET (mixed) * {2, 3}) * 4000H + ORD (catalogue [1].Files [i]
                                 [LoadLow]);
                             IF BITSET (params [0]) * {16, 17} = {16, 17} THEN
                                 params [0] := CARDINAL (BITSET (params [0]) + {18..31})
                             END;
-                            params [1] := ORD (big512 [1].Files [i] [ExecHigh]) * 256 + CARDINAL
-                                (BITSET (v20) * {6, 7}) * 400H + ORD (big512 [1].Files [i]
+                            params [1] := ORD (catalogue [1].Files [i] [ExecHigh]) * 256 + CARDINAL
+                                (BITSET (mixed) * {6, 7}) * 400H + ORD (catalogue [1].Files [i]
                                 [ExecLow]);
                             IF BITSET (params [1]) * {16, 17} = {16, 17} THEN
                                 params [1] := CARDINAL (BITSET (params [1]) + {18..31})
                             END;
-                            params [2] := ORD (big512 [1].Files [i] [LengthHigh]) * 256 +
+                            params [2] := ORD (catalogue [1].Files [i] [LengthHigh]) * 256 +
                                 CARDINAL
-                                (BITSET (v20) * {4, 5}) * 1000H + ORD (big512 [1].Files [i]
+                                (BITSET (mixed) * {4, 5}) * 1000H + ORD (catalogue [1].Files [i]
                                 [LengthLow]);
-                            params [3] := v24;
-                            IF BITSET (v20) * {2, 3} = {3} THEN
-                                stamp.MS := ORD (big512 [1].Files [i] [LoadHigh]);
-                                stamp.LS := ORD (big512 [1].Files [i] [LoadLow]) * 1000000H +
+                            params [3] := access;
+                            IF BITSET (mixed) * {2, 3} = {3} THEN
+                                stamp.MS := ORD (catalogue [1].Files [i] [LoadHigh]);
+                                stamp.LS := ORD (catalogue [1].Files [i] [LoadLow]) * 1000000H +
                                     params
                                     [1] MOD 40000H * 64;
                                 params [0] := 0FFFFFF00H + stamp.MS;
@@ -1855,26 +1855,26 @@ VAR
                         END
                     END
                 ELSIF ch = "$" THEN
-                    v48 := v52;
-                    v44 := FALSE;
-                    WHILE (v48 # NIL) AND NOT v44 DO
-                        IF v36 = v48^.Name THEN
-                            v44 := TRUE
+                    directory := directories;
+                    found := FALSE;
+                    WHILE (directory # NIL) AND NOT found DO
+                        IF capital = directory^.Name THEN
+                            found := TRUE
                         ELSE
-                            v48 := v48^.Next
+                            directory := directory^.Next
                         END
                     END;
-                    IF NOT v44 THEN
-                        result := SystemAllocate (v48, 8);
+                    IF NOT found THEN
+                        result := SystemAllocate (directory, 8);
                         IF result < 0 THEN
                             RETURN result
                         END;
-                        v48^.Next := v52;
-                        v52 := v48;
-                        v48^.Name := v36;
-                        buffer [0] := v32;
-                        buffer [1] := 0C;
-                        result := AddEntry (entries, buffer);
+                        directory^.Next := directories;
+                        directories := directory;
+                        directory^.Name := capital;
+                        name [0] := letter;
+                        name [1] := 0C;
+                        result := AddEntry (entries, name);
                         IF result < 0 THEN
                             RETURN result
                         END;
@@ -1898,19 +1898,19 @@ VAR
     PROCEDURE ReadNFS () : INTEGER;
     VAR
             unused : CARDINAL;
-            v8 : CARDINAL;
-            r6 : BITSET;
-            v16 : CARDINAL;
-            v20 : CARDINAL;
-            v24 : CARDINAL;
-            v28 : CARDINAL;
-            r5 : BITSET;
+            place : CARDINAL;
+            access : BITSET;
+            left : CARDINAL;
+            number : CARDINAL;
+            space : CARDINAL;
+            count : CARDINAL;
+            serverAccess : BITSET;
             buffer : ARRAY [0..127] OF CHAR;
-            big8 : TimeStamp;
-            v44 : VectorRef;
-            v48 : ADFSName;
+            date : TimeStamp;
+            numbers : VectorRef;
+            name : ADFSName;
     BEGIN
-            v20 := 0;
+            number := 0;
             LOOP
                 buffer [0] := 0C;
                 buffer [1] := 20C;
@@ -1920,66 +1920,66 @@ VAR
                 buffer [5] := 0C;
                 buffer [6] := 0C;
                 buffer [7] := 0C;
-                buffer [8] := CHAR (v20);
+                buffer [8] := CHAR (number);
                 buffer [9] := 4C;
                 buffer [10] := 15C;
                 result := TKCALL (7, 20, ADR (buffer [0]));
                 IF result < 0 THEN
                     RETURN result
                 END;
-                v28 := ORD (buffer [4]);
-                v8 := 6;
-                v16 := v28;
-                WHILE v16 # 0 DO
-                    v48 := ADFSName (ADR (buffer [v8]));
-                    v24 := 0;
-                    IF FindC (v48^, " ", v24) THEN
-                        v48^ [v24] := 0C
+                count := ORD (buffer [4]);
+                place := 6;
+                left := count;
+                WHILE left # 0 DO
+                    name := ADFSName (ADR (buffer [place]));
+                    space := 0;
+                    IF FindC (name^, " ", space) THEN
+                        name^ [space] := 0C
                     END;
-                    result := AddEntry (entries, v48^);
+                    result := AddEntry (entries, name^);
                     IF result < 0 THEN
                         RETURN result
                     END;
-                    v44 := VectorRef (ADR (buffer [v8 + 10]));
+                    numbers := VectorRef (ADR (buffer [place + 10]));
                     WITH entries^.Info DO
-                        r5 := BITSET (v44^ [2]) * {0..23};
-                        dir := 5 IN r5;
-                        params [0] := v44^ [0];
-                        params [1] := v44^ [1];
-                        r6 := BITSET {};
-                        IF 0 IN r5 THEN
-                            r6 := r6 + BITSET {4, 6}
+                        serverAccess := BITSET (numbers^ [2]) * {0..23};
+                        dir := 5 IN serverAccess;
+                        params [0] := numbers^ [0];
+                        params [1] := numbers^ [1];
+                        access := BITSET {};
+                        IF 0 IN serverAccess THEN
+                            access := access + BITSET {4, 6}
                         END;
-                        IF 1 IN r5 THEN
-                            r6 := r6 + BITSET {5}
+                        IF 1 IN serverAccess THEN
+                            access := access + BITSET {5}
                         END;
-                        IF 2 IN r5 THEN
-                            r6 := r6 + BITSET {0, 2}
+                        IF 2 IN serverAccess THEN
+                            access := access + BITSET {0, 2}
                         END;
-                        IF 3 IN r5 THEN
-                            r6 := r6 + BITSET {1}
+                        IF 3 IN serverAccess THEN
+                            access := access + BITSET {1}
                         END;
-                        IF 4 IN r5 THEN
-                            r6 := r6 + BITSET {3, 7}
+                        IF 4 IN serverAccess THEN
+                            access := access + BITSET {3, 7}
                         END;
-                        params [3] := CARDINAL (r6);
-                        v44 := VectorRef (ADR (buffer [v8 + 24]));
-                        params [2] := CARDINAL (BITSET (v44^ [0]) * {0..23});
+                        params [3] := CARDINAL (access);
+                        numbers := VectorRef (ADR (buffer [place + 24]));
+                        params [2] := CARDINAL (BITSET (numbers^ [0]) * {0..23});
                         IF (0FFFFFF00H < params [0]) AND (params [0] < 0FFFFFFFFH) THEN
                             stamp.LS := params [1];
                             stamp.MS := params [0] MOD 256
-                        ELSIF StampOfDate (big8, CARDINAL (r5)) >= 0 THEN
-                            stamp := big8
+                        ELSIF StampOfDate (date, CARDINAL (serverAccess)) >= 0 THEN
+                            stamp := date
                         ELSE
                             stamp.MS := 0;
                             stamp.LS := 0
                         END
                     END;
-                    INC (v20);
-                    DEC (v16);
-                    INC (v8, 27)
+                    INC (number);
+                    DEC (left);
+                    INC (place, 27)
                 END;
-                IF v28 < 4 THEN
+                IF count < 4 THEN
                     EXIT
                 END
             END;
@@ -2009,15 +2009,15 @@ END Initialise;
 PROCEDURE SetUp ();
 VAR
     i : CARDINAL;
-    r5 : FilingSystem;
-    v12 : CARDINAL;
+    system : FilingSystem;
+    place : CARDINAL;
     result : INTEGER;
 BEGIN
     i := 0;
-    v12 := 0;
-    FOR r5 := DFS TO WDFS DO
-        WITH Systems [r5] DO
-            IF NOT ExtractElement ("DFS NFS ADFS WDFS", v12, Name) THEN
+    place := 0;
+    FOR system := DFS TO WDFS DO
+        WITH Systems [system] DO
+            IF NOT ExtractElement ("DFS NFS ADFS WDFS", place, Name) THEN
                 InitialisationFails (FilingText, "inconsistency")
             END;
             REPEAT
@@ -2025,7 +2025,7 @@ BEGIN
             UNTIL i IN {4, 5, 8, 11};
             Number := i;
             Default := NIL;
-            SystemOfNumber [Number] := r5
+            SystemOfNumber [Number] := system
         END
     END;
     result := TKCALL (12, 0, 0);
