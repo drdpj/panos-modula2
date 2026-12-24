@@ -18,33 +18,33 @@ VAR
 (* Sends up to 8 bytes to every machine. Returns 0, or what went wrong. Acorn: 13778 *)
 PROCEDURE Transmit (control, port : CARDINAL; data : ARRAY OF CHAR; length : CARDINAL) : INTEGER;
 VAR
-    r7 : INTEGER;
-    buffer : ARRAY [0..11] OF CHAR;
-    r5 : CARDINAL;
+    i : INTEGER;
+    block : ARRAY [0..11] OF CHAR;
+    status : CARDINAL;
     result : INTEGER;
 BEGIN
-    buffer [1] := CHAR (port);
-    buffer [2] := CHAR (255);
-    buffer [3] := CHAR (255);
-    FOR r7 := 4 TO 11 DO
-        buffer [r7] := " "
+    block [1] := CHAR (port);
+    block [2] := CHAR (255);
+    block [3] := CHAR (255);
+    FOR i := 4 TO 11 DO
+        block [i] := " "
     END;
     IF length > 8 THEN
         length := 8
     END;
-    FOR r7 := 1 TO length DO
-        buffer [3 + r7] := CHAR (ORD (data [r7 - 1]))
+    FOR i := 1 TO length DO
+        block [3 + i] := CHAR (ORD (data [i - 1]))
     END;
     REPEAT
-        buffer [0] := CHAR (128 + control);
-        result := TKCALL (7, 16, ADR (buffer [0]))
-    UNTIL buffer [0] # 0C;
+        block [0] := CHAR (128 + control);
+        result := TKCALL (7, 16, ADR (block [0]))
+    UNTIL block [0] # 0C;
     REPEAT
         result := TKCALL (6, 50, 0);
-        r5 := REGISTER (2)
-    UNTIL NOT (7 IN BITSET (r5));
-    IF 6 IN BITSET (r5) THEN
-        RETURN r5 MOD 8 + 1
+        status := REGISTER (2)
+    UNTIL NOT (7 IN BITSET (status));
+    IF 6 IN BITSET (status) THEN
+        RETURN status MOD 8 + 1
     END;
     RETURN 0
 END Transmit;
@@ -52,43 +52,43 @@ END Transmit;
 (* Makes ready for a message, and returns a number for it. Acorn: 13828 *)
 PROCEDURE OpenReceive (block : ReceiveBlock) : CARDINAL;
 VAR
-    r5 : ADDRESS;
-    buffer : ARRAY [0..15] OF CHAR;
+    end : ADDRESS;
+    control : ARRAY [0..15] OF CHAR;
     result : INTEGER;
     unused : CARDINAL;
 BEGIN
     WITH block DO
-    r5 := Buffer + Length;
-        buffer [0] := 0C;
-        buffer [1] := 177C;
-        buffer [2] := CHAR (Port);
-        buffer [3] := CHAR (Station);
-        buffer [4] := CHAR (Network);
-        buffer [5] := CHAR (Buffer MOD 256);
-        buffer [6] := CHAR (Buffer DIV 256 MOD 256);
-        buffer [7] := CHAR (Buffer DIV 10000H MOD 256);
-        buffer [8] := CHAR (Buffer DIV 1000000H MOD 256);
-        buffer [9] := CHAR (r5 MOD 256);
-        buffer [10] := CHAR (r5 DIV 256 MOD 256);
-        buffer [11] := CHAR (r5 DIV 10000H MOD 256);
-        buffer [12] := CHAR (r5 DIV 1000000H MOD 256);
-        result := TKCALL (7, 17, ADR (buffer [0]), buffer [4])
+    end := Buffer + Length;
+        control [0] := 0C;
+        control [1] := 177C;
+        control [2] := CHAR (Port);
+        control [3] := CHAR (Station);
+        control [4] := CHAR (Network);
+        control [5] := CHAR (Buffer MOD 256);
+        control [6] := CHAR (Buffer DIV 256 MOD 256);
+        control [7] := CHAR (Buffer DIV 10000H MOD 256);
+        control [8] := CHAR (Buffer DIV 1000000H MOD 256);
+        control [9] := CHAR (end MOD 256);
+        control [10] := CHAR (end DIV 256 MOD 256);
+        control [11] := CHAR (end DIV 10000H MOD 256);
+        control [12] := CHAR (end DIV 1000000H MOD 256);
+        result := TKCALL (7, 17, ADR (control [0]), control [4])
     END;
-    RETURN ORD (buffer [0])
+    RETURN ORD (control [0])
 END OpenReceive;
 
 (* Looks up to so many times whether the message has come. Acorn: 138EB *)
 PROCEDURE WaitForReply (handle, tries : CARDINAL) : CARDINAL;
 VAR
-    r7 : CARDINAL;
+    status : CARDINAL;
     result : INTEGER;
 BEGIN
     REPEAT
         DEC (tries);
         result := TKCALL (6, 51, handle);
-        r7 := REGISTER (2)
-    UNTIL (r7 # NoReply) OR (tries = 0);
-    RETURN r7
+        status := REGISTER (2)
+    UNTIL (status # NoReply) OR (tries = 0);
+    RETURN status
 END WaitForReply;
 
 (* Acorn: 1391F *)
@@ -102,31 +102,31 @@ END CloseReceive;
 (* Finds out the number of the network that this machine is on. Acorn: 1393B *)
 PROCEDURE FindOwnNetwork;
 VAR
-    big8 : Text;
-    r6 : CARDINAL;
-    r5 : CARDINAL;
-    big24 : ReceiveBlock;
+    text : Text;
+    handle : CARDINAL;
+    status : CARDINAL;
+    block : ReceiveBlock;
     unused : CARDINAL;
     unused2 : CARDINAL;
 BEGIN
-    big24.Station := 0;
-    big24.Network := 0;
-    big24.Port := 156;
-    big24.Buffer := ADR (big8);
-    big24.Length := 2;
-    r6 := OpenReceive (big24);
-    big8 := "BRIDGE";
-    big8 [6] := CHAR (156);
-    big8 [7] := 0C;
-    IF Transmit (2, 156, big8, 8) # 0 THEN
+    block.Station := 0;
+    block.Network := 0;
+    block.Port := 156;
+    block.Buffer := ADR (text);
+    block.Length := 2;
+    handle := OpenReceive (block);
+    text := "BRIDGE";
+    text [6] := CHAR (156);
+    text [7] := 0C;
+    IF Transmit (2, 156, text, 8) # 0 THEN
         OwnNetwork := 0
     ELSE
-        r5 := WaitForReply (r6, 300);
-        CloseReceive (r6);
-        IF r5 = NoReply THEN
+        status := WaitForReply (handle, 300);
+        CloseReceive (handle);
+        IF status = NoReply THEN
             OwnNetwork := 0
         ELSE
-            OwnNetwork := ORD (big8 [0])
+            OwnNetwork := ORD (text [0])
         END
     END
 END FindOwnNetwork;
@@ -134,66 +134,66 @@ END FindOwnNetwork;
 (* Reads "network.station", or only a station. A network of 0 is our own. Acorn: 13A6B *)
 PROCEDURE ParseStation (text : ARRAY OF CHAR; VAR network, station : CARDINAL) : INTEGER;
 VAR
-    r7 : INTEGER;
-    v8 : CARDINAL;
+    result : INTEGER;
+    dot : CARDINAL;
 
     (* Reads a part of the text as a number. Acorn: 139C1 *)
     PROCEDURE Number (first, last : CARDINAL) : INTEGER;
     VAR
             i : CARDINAL;
-            r6 : INTEGER;
-            r5 : BOOLEAN;
+            value : INTEGER;
+            begun : BOOLEAN;
     BEGIN
-            r6 := 0;
-            r5 := FALSE;
+            value := 0;
+            begun := FALSE;
             FOR i := first TO last DO
                 IF (text [i] > "9") OR (text [i] < "0") THEN
                     IF (text [i] = "/") OR (text [i] = " ") THEN
-                        RETURN r6
+                        RETURN value
                     END;
                     RETURN FileErrorAbout (BadNetworkID, text)
                 END;
                 IF text [i] = " " THEN
-                    IF r5 THEN
-                        RETURN r6
+                    IF begun THEN
+                        RETURN value
                     END
                 ELSE
-                    r5 := TRUE;
-                    r6 := r6 * 10 + INTEGER (ORD (text [i]) - 48)
+                    begun := TRUE;
+                    value := value * 10 + INTEGER (ORD (text [i]) - 48)
                 END
             END;
-            RETURN r6
+            RETURN value
     END Number;
 
 BEGIN
-    r7 := 0;
-    v8 := 0;
-    IF FindC (text, ".", v8) THEN
-        IF v8 = 0 THEN
+    result := 0;
+    dot := 0;
+    IF FindC (text, ".", dot) THEN
+        IF dot = 0 THEN
             RETURN FileErrorAbout (BadNetworkID, text)
         END;
-        r7 := Number (0, v8 - 1);
-        IF r7 < 0 THEN
-            RETURN r7
+        result := Number (0, dot - 1);
+        IF result < 0 THEN
+            RETURN result
         END;
-        network := CARDINAL (r7);
+        network := CARDINAL (result);
         IF network = OwnNetwork THEN
             network := 0
         END;
-        INC (v8)
+        INC (dot)
     ELSE
         network := 0;
-        v8 := 0
+        dot := 0
     END;
-    IF r7 >= 0 THEN
-        r7 := Number (v8, LengthC (text) - 1);
-        IF r7 > 0 THEN
-            station := CARDINAL (r7)
+    IF result >= 0 THEN
+        result := Number (dot, LengthC (text) - 1);
+        IF result > 0 THEN
+            station := CARDINAL (result)
         ELSE
             RETURN FileErrorAbout (BadNetworkID, text)
         END
     END;
-    RETURN r7
+    RETURN result
 END ParseStation;
 
 (* Acorn: 13B07 *)
