@@ -3,7 +3,7 @@
 run(DISC, COMMANDS) gives it commands, and returns what it writes for each of them. The disc is a
 hard disc image that has the compiler, and it is changed.
 
-The largest modules need more than the 1 MB that Acorn sold for a BBC Micro: File needs 1.2 MB. The
+The largest modules need more than the 1 MB that Acorn sold for a BBC Micro. 2 MB is enough for those. The
 Cambridge Workstation, on which Acorn must have built Panos, had 4 MB. Beebium has no such setting, so
 SERVER can name a changed copy of it, whose setting for 1 MB gives 4 or 8."""
 
