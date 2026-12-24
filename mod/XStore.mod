@@ -12,13 +12,13 @@ FROM Store IMPORT Allocate, AllocateWithTag, Deallocate, DeallocateBottom, Deall
 PROCEDURE XAllocate(Size: INTEGER): ADDRESS;
 VAR
     result : INTEGER;
-    v8 : ADDRESS;
+    address : ADDRESS;
 BEGIN
-    result := Allocate (v8, Size);
+    result := Allocate (address, Size);
     IF result < 0 THEN
         SystemSignal (result, 1)
     END;
-    RETURN v8
+    RETURN address
 END XAllocate;
 
 (* Acorn: 172A2 *)
@@ -82,13 +82,13 @@ PROCEDURE XAllocateWithTag(BytesRequired: CARDINAL;
                            UserTag: HeapTag): ADDRESS;
 VAR
     result : INTEGER;
-    v8 : ADDRESS;
+    address : ADDRESS;
 BEGIN
-    result := AllocateWithTag (v8, BytesRequired, UserTag);
+    result := AllocateWithTag (address, BytesRequired, UserTag);
     IF result < 0 THEN
         SystemSignal (result, 2)
     END;
-    RETURN v8
+    RETURN address
 END XAllocateWithTag;
 
 (* Acorn: 1733A *)
