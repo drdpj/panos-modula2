@@ -41,11 +41,6 @@ PARTS = (
 )
 
 
-# The compiler fails with "Assertion failed" on these modules if it has compiled some others before them
-# since Panos started. By themselves they compile.
-EARLY = ('File', 'GlobalString')
-
-
 def begin(folder):
     """Commands that go to a directory, and let the compiler look in the other one."""
     other = FOLDER if folder == LIBRARY else LIBRARY
@@ -78,7 +73,7 @@ def main(image):
         put(image, here(assembled), folder + '._asm')
         first += begin(folder) + [f'{COMPILER} {n} -def' for n in in_order(here(definitions))]
         second += begin(folder)
-        for n, text in sorted(here(modules).items(), key=lambda m: m[0] not in EARLY):
+        for n, text in sorted(here(modules).items()):
             marked = re.search(r'Compiled with: "(.*?)"', text)
             second.append(f'{COMPILER} {n} -switches "{marked[1] if marked else SWITCHES}"')
         second += [f'{ASSEMBLER} {n[:SHORT]}' for n in sorted(here(assembled))]

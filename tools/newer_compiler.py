@@ -1,7 +1,7 @@
 """newer_compiler.py OLD NEW: a copy of Acorn's Modula-2 compiler of October 1985 that does what the one
 that built Panos 1.4 must have done.
 
-Acorn's compiler of that time isn't known to survive. Three things show that it wasn't this one:
+Acorn's compiler of that time isn't known to survive. Three things show that it wasn't this one, and each has a change:
 
 - LABELS. This one has room for 1000 labels, and stops with "Label table overflow" on HostFiles.
 - LINKS. If a procedure passes on a VAR parameter of the procedure outside it to one beside it, this
@@ -11,6 +11,13 @@ Acorn's compiler of that time isn't known to survive. Three things show that it 
 - REGISTERS. To put the address of an element of an array in a certain register, this one loads the
   address of the array into it, and works out the index. It doesn't say that the register is in use.
   So the index can be put in the same one, and spoil it.
+
+It also has a mistake that stops the build at times, so there is a fourth change:
+
+- ADR. The part that finds out which variables a procedure uses takes for granted that what ADR is
+  used on is a plain variable. For ADR (x [i]) it reads a field that was never set. So what was in
+  memory before decides whether it goes on, as it nearly always does, or stops with "Assertion
+  failed". The new code looks first, as the compiler does for parameters a few lines below.
 
 The new code for LINKS goes after the compiler's own. That for REGISTERS goes in the place of some code
 that writes a log, for switch $A, which then has less in it."""
@@ -42,6 +49,14 @@ DO_INDEX = 0x7BCC  # works out the index
 SKIP_LOAD = 0x7BBD  # a branch for when it doesn't
 LOADER = 0x79B2
 PUSH_REGISTER = (0x7AF8, 3)  # code to copy
+
+FIND_VARIABLE = 0x1BE04 + 0x2D5  # is this ADR, and of which variable? It loads some things twice
+OLD_FIND = bytes.fromhex(
+    '57781457481c5748109f0a1a804057781457481c5748189f081a8032e7c57c576004d74d1c'
+)
+NEW_FIND = bytes.fromhex(  # each thing once, and then: is it a variable?
+    '57781457481c9f4a101a80429f48181a3c5760041f480c1a349f48101a2fe7c57cd74d1ca2'
+)
 
 
 def tables(data):
@@ -117,6 +132,13 @@ def mark_register(data, start, link_table):
     data[start + SKIP_LOAD + 1] = DO_INDEX - SKIP_LOAD
 
 
+def check_variable(data, start):
+    at = start + FIND_VARIABLE
+    if data[at : at + len(OLD_FIND)] != OLD_FIND:
+        raise SystemExit('This is not the compiler of October 1985')
+    data[at : at + len(NEW_FIND)] = NEW_FIND
+
+
 def insert_code(data, start, places, count, code):
     """Puts code after the compiler's own, and moves everything that comes later."""
     end = start + OLD_CODE
@@ -132,6 +154,7 @@ def main(old, new):
     data = bytearray(open(old, 'rb').read())
     places, count, start = tables(data)
     more_labels(data, start)
+    check_variable(data, start)
     code = push_link(data, start)
     mark_register(data, start, start + OLD_CODE)
     insert_code(data, start, places, count, code)
