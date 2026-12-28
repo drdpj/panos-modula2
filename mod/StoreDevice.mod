@@ -327,9 +327,9 @@ BEGIN
     RETURN 0
 END Delete;
 
-(* Makes a directory. FAULT: it is locked from the start, so it can't be deleted or renamed until
-   its attributes are changed. FAULT: if the clock isn't set, that error is returned, though the
-   directory has been made. Acorn: 1536C *)
+(* Makes a directory. It is locked from the start, as one on ADFS is, so it can't be deleted or
+   renamed until its attributes are changed. FAULT: if the clock isn't set, that error is returned,
+   though the directory has been made. Acorn: 1536C *)
 PROCEDURE CreateDirectory (path : ARRAY OF CHAR) : INTEGER;
 VAR
     result : INTEGER;
